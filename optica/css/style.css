@@ -1,0 +1,270 @@
+
+/* GLOBAL STYLES */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #F7F8F3;
+    color: #102F3A;
+    min-height: 100vh;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* NAVBAR CUSTOMIZATION */
+
+.navbar {
+    min-height: 76px;
+    border-bottom: 1px solid #EAEAEA;
+}
+
+.navbar-brand {
+    color: #102F3A;
+    letter-spacing: 1px;
+}
+
+.nav-link {
+    color: #102F3A;
+    font-size: 13px;
+}
+
+.nav-link:hover {
+    color: #FF795D;
+}
+
+.btn-coral {
+    background-color: #FF795D;
+    color: white;
+    border-radius: 30px;
+    padding: 12px 20px;
+    font-size: 12px;
+}
+
+.btn-coral:hover {
+    background-color: #EB674D;
+    color: white;
+}
+
+
+/* HERO SECTION */
+
+.hero-section {
+    padding: 70px 0;
+    background-color: #F7F8F3;
+}
+
+.hero-content {
+    padding: 30px;
+}
+
+.hero-label {
+    color: #328F73;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+}
+
+.hero-content h1 {
+    color: #102F3A;
+    font-size: clamp(36px, 4vw, 58px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 22px;
+}
+
+.hero-description {
+    color: #667477;
+    font-size: 15px;
+    line-height: 1.8;
+    max-width: 470px;
+    margin-bottom: 25px;
+}
+
+.hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.btn-navy {
+    background-color: #102F3A;
+    color: white;
+    border-radius: 30px;
+    padding: 14px 22px;
+    font-size: 13px;
+}
+
+.btn-navy:hover {
+    background-color: #1D4653;
+    color: white;
+}
+
+.btn-light-green {
+    background-color: #DDF2EC;
+    color: #102F3A;
+    border-radius: 30px;
+    padding: 14px 22px;
+    font-size: 13px;
+}
+
+.btn-light-green:hover {
+    background-color: #C8E8DE;
+    color: #102F3A;
+}
+
+.hero-note {
+    color: #667477;
+    font-size: 11px;
+}
+
+
+/* HERO IMAGE */
+
+.hero-image-container {
+    position: relative;
+    padding: 20px;
+}
+
+.hero-image {
+    background-color: #DDF2EC;
+    border-radius: 12px;
+    min-height: 380px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.hero-image img {
+    width: 85%;
+    height: auto;
+    object-fit: contain;
+}
+
+.hero-image-badge {
+    position: absolute;
+    bottom: 40px;
+    left: 40px;
+
+    background-color: #FF795D;
+    color: white;
+
+    padding: 15px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+
+/* REGISTER PAGE */
+
+.register-section {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 60px 0;
+    background-color: #F7F8F3;
+}
+
+.register-card {
+    background-color: #FFFFFF;
+    padding: 45px;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(16, 47, 58, 0.06);
+}
+
+.register-brand {
+    display: inline-block;
+    color: #102F3A;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    margin-bottom: 25px;
+}
+
+.register-brand:hover {
+    color: #FF795D;
+}
+
+.register-title {
+    color: #102F3A;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.register-description {
+    color: #667477;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 30px;
+}
+
+.register-card .form-label {
+    color: #102F3A;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.register-input {
+    min-height: 48px;
+    border: 1px solid #E1E7E4;
+    border-radius: 7px;
+    color: #102F3A;
+    font-size: 14px;
+    padding: 10px 14px;
+}
+
+.register-input:focus {
+    border-color: #328F73;
+    background-color: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(221, 242, 236, 0.9);
+}
+
+.register-button {
+    width: 100%;
+    border: none;
+    padding: 14px 22px;
+}
+
+.register-login-text {
+    color: #667477;
+    font-size: 13px;
+    text-align: center;
+    margin-top: 25px;
+    margin-bottom: 0;
+}
+
+.register-login-text a {
+    color: #328F73;
+    font-weight: 600;
+}
+
+.register-login-text a:hover {
+    color: #FF795D;
+}
+
+
+/* LOGIN PAGE */
+
+.login-forgot-link {
+    color: #328F73;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.login-forgot-link:hover {
+    color: #FF795D;
+}

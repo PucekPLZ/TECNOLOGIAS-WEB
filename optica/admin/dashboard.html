@@ -1,0 +1,170 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Optica Admin</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body data-page="dashboard">
+
+    <div class="admin-layout">
+
+        <div id="admin-sidebar-container"></div>
+
+        <main class="admin-main">
+
+            <header class="admin-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="mobile-menu-button" id="adminMenuButton">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <h2 class="topbar-title">Dashboard</h2>
+                </div>
+
+                <div class="admin-user">
+                    <div class="admin-avatar" data-admin-initials>BV</div>
+
+                    <div>
+                        <div class="fw-bold" data-admin-name>Administrator</div>
+                        <div class="text-secondary">Administrator</div>
+                    </div>
+
+                    <button class="btn btn-sm btn-outline-secondary ms-2" id="adminLogoutButton">
+                        Logout
+                    </button>
+                </div>
+            </header>
+
+            <section class="admin-content">
+
+                <div id="admin-alert"></div>
+
+                <div class="page-heading mb-4">
+                    <div>
+                        <div class="eyebrow">STORE OVERVIEW</div>
+                        <h1>Welcome back, <span data-admin-name>Bence Vass</span></h1>
+                        <p>Here is an overview of your Optica store administration.</p>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div class="row g-3 mb-4">
+
+                    <div class="col-12 col-sm-6 col-xl-4">
+                        <div class="admin-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="stat-label">Total products</span>
+                                <span class="stat-icon">
+                                    <i class="bi bi-eyeglasses"></i>
+                                </span>
+                            </div>
+
+                            <div class="stat-value" id="totalProducts">—</div>
+                            <div class="stat-note">Products currently in catalogue.</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-4">
+                        <div class="admin-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="stat-label">Pending orders</span>
+                                <span class="stat-icon">
+                                    <i class="bi bi-receipt"></i>
+                                </span>
+                            </div>
+
+                            <div class="stat-value">—</div>
+                            <div class="stat-note">Order management is a later module.</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-4">
+                        <div class="admin-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="stat-label">Appointments</span>
+                                <span class="stat-icon">
+                                    <i class="bi bi-calendar-check"></i>
+                                </span>
+                            </div>
+
+                            <div class="stat-value">—</div>
+                            <div class="stat-note">Appointment management is a later module.</div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Quick Access and Administration -->
+                <div class="row g-3">
+
+                    <div class="col-12 col-xl-6">
+                        <div class="admin-card h-100">
+
+                            <h3 class="section-title">Quick access</h3>
+
+                            <div class="row g-3 mt-2">
+
+                                <div class="col-12">
+                                    <a href="products.html"
+                                       class="d-flex align-items-center gap-3 p-3 rounded border text-dark">
+
+                                        <span class="stat-icon">
+                                            <i class="bi bi-eyeglasses"></i>
+                                        </span>
+
+                                        <span>
+                                            <strong class="d-block small">Manage products</strong>
+                                            <small class="text-secondary">
+                                                View and maintain the products
+                                            </small>
+                                        </span>
+
+                                        <i class="bi bi-arrow-right ms-auto"></i>
+                                    </a>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-xl-6">
+                        <div class="admin-card h-100">
+
+                            <h3 class="section-title">Administration</h3>
+
+                            <p class="text-secondary mt-3">
+                                You are signed in with administrator access.
+                            </p>
+
+                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                <span class="badge rounded-pill text-bg-success">
+                                    Access verified
+                                </span>
+
+                                <span class="text-secondary">
+                                    Role-based access control is active.
+                                </span>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/admin.js"></script>
+
+</body>
+</html>
