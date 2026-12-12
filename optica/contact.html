@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+
+    <title>Contact - Optica</title>
+</head>
+<body>
+
+<div id="navbar-container"></div>
+
+<main class="shop-section">
+    <div class="container">
+        <h1 class="section-title">Contact us</h1>
+
+        <div class="row g-5">
+
+            <div class="col-lg-7">
+                <div id="contactDone" class="product-note d-none" role="status">
+                    Thank you! We have received your message and will reply by email as soon as we can.
+                </div>
+
+                <form id="contactForm" novalidate>
+
+                    <div class="mb-3">
+                        <label for="contactName" class="form-label">Name</label>
+                        <input type="text" id="contactName" class="form-control" maxlength="120"
+                               autocomplete="name" required>
+                        <div class="invalid-feedback"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="contactEmail" class="form-label">Email</label>
+                        <input type="email" id="contactEmail" class="form-control" maxlength="254"
+                               autocomplete="email" required>
+                        <div class="invalid-feedback"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="contactSubject" class="form-label">Subject</label>
+                        <input type="text" id="contactSubject" class="form-control" maxlength="150" required>
+                        <div class="invalid-feedback"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="contactMessage" class="form-label">Message</label>
+                        <textarea id="contactMessage" class="form-control" rows="6" maxlength="2000" required></textarea>
+                        <div class="form-text">Between 10 and 2000 characters.</div>
+                        <div class="invalid-feedback"></div>
+                    </div>
+
+                    <!-- Hidden field: only robots fill it in -->
+                    <div class="honeypot" aria-hidden="true">
+                        <label for="contactWebsite">Leave this field empty</label>
+                        <input type="text" id="contactWebsite" tabindex="-1" autocomplete="off">
+                    </div>
+
+                    <p id="contactError" class="text-danger" role="alert"></p>
+
+                    <button type="submit" class="btn btn-navy" id="contactButton">Send message</button>
+                </form>
+            </div>
+
+            <aside class="col-lg-5">
+                <div class="cart-summary">
+                    <h2 class="h5 mb-3">Other ways to reach us</h2>
+                    <p class="mb-2">Prefer to talk? Visit or call one of our stores.</p>
+                    <a href="locations.html" class="btn btn-light-green">See our stores</a>
+                </div>
+            </aside>
+
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/navbar.js" defer></script>
+<script src="js/company.js"></script>
+</body>
+</html>

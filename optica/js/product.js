@@ -190,15 +190,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        // The cart module is added in the next step
-        if (typeof Cart === 'undefined') {
-            setMessage('The cart is not available yet.', true);
-            return;
-        }
-
         try {
             await Cart.add(selected.id, quantity);
-            setMessage('Added to your cart.');
+            setMessage('Added to your cart. ');
+
+            const link = document.createElement('a');
+            link.href = 'cart.html';
+            link.textContent = 'View cart';
+            document.getElementById('addMessage').appendChild(link);
         } catch (error) {
             setMessage(error.message || 'We could not add this product.', true);
         }

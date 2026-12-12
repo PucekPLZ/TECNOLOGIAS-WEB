@@ -84,5 +84,35 @@ const Shop = (() => {
             </div>`;
     }
 
-    return { formatPrice, escapeHtml, api, priceHtml, productCard };
+    // Friendly name of an order status
+    function orderStatusLabel(status, awaitingPayment) {
+        if (status === 'pending' && awaitingPayment) {
+            return 'Awaiting payment';
+        }
+
+        return {
+            pending: 'Pending',
+            confirmed: 'Confirmed',
+            processing: 'Processing',
+            ready: 'Ready',
+            shipped: 'Shipped',
+            delivered: 'Delivered',
+            cancelled: 'Cancelled',
+            refunded: 'Refunded'
+        }[status] || status;
+    }
+
+    // "2026-12-11" or "2026-12-11 19:30" -> "11 Dec 2026" (plus the time when present)
+    function formatDate(text) {
+        const [date, time] = String(text).split(' ');
+        const [year, month, day] = date.split('-').map(Number);
+
+        const formatted = new Date(year, month - 1, day).toLocaleDateString('en-GB', {
+            day: 'numeric', month: 'short', year: 'numeric'
+        });
+
+        return time ? `${formatted}, ${time}` : formatted;
+    }
+
+    return { formatPrice, escapeHtml, api, priceHtml, productCard, orderStatusLabel, formatDate };
 })();

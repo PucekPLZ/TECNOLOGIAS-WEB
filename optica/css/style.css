@@ -568,3 +568,153 @@ a {
         text-align: left;
     }
 }
+
+
+/* CHECKOUT AND ORDERS */
+
+.checkout-step {
+    margin-bottom: 28px;
+    padding: 0;
+    border: 0;
+}
+
+.checkout-step legend,
+.checkout-legend {
+    display: block;
+    width: 100%;
+    float: none;
+    margin-bottom: 12px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.option-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding: 14px 16px;
+    background-color: #FFFFFF;
+    border: 1px solid #C9D2CF;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.option-card:has(input:checked) {
+    border-color: #102F3A;
+    box-shadow: 0 0 0 1px #102F3A;
+}
+
+.option-card:has(input:focus-visible) {
+    outline: 3px solid #FF795D;
+    outline-offset: 2px;
+}
+
+.option-card-disabled {
+    cursor: not-allowed;
+    background-color: #F1F3EE;
+    color: #667477;
+}
+
+.option-card .form-check-input {
+    flex-shrink: 0;
+    margin-top: 3px;
+}
+
+.option-card-body {
+    flex-grow: 1;
+}
+
+.option-card-title {
+    display: block;
+    font-weight: 600;
+}
+
+.option-card-text {
+    display: block;
+    font-size: 14px;
+    color: #667477;
+}
+
+.option-card-price {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.order-lines {
+    margin: 0;
+}
+
+.order-line {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid #E6E9E0;
+}
+
+.order-line-image {
+    flex-shrink: 0;
+    width: 88px;
+    background-color: #EEF1EA;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.order-line-image img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 400 / 260;
+    object-fit: cover;
+}
+
+.order-line-info {
+    flex-grow: 1;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    background-color: #E6E9E0;
+    color: #102F3A;
+    border-radius: 20px;
+}
+
+.status-pending { background-color: #FFE7BF; }
+.status-confirmed,
+.status-processing,
+.status-ready { background-color: #DDF2EC; }
+.status-shipped,
+.status-delivered { background-color: #C8E8DE; }
+.status-cancelled,
+.status-refunded { background-color: #F6D5CD; }
+
+.orders-table a {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+/* COMPANY PAGES (about, brands, stores, contact) */
+
+.info-card {
+    padding: 24px;
+    background-color: #fff;
+    border: 1px solid #DDF2EC;
+    border-radius: 12px;
+}
+
+.info-card .h5 {
+    font-weight: 700;
+}
+
+/* Hidden from people, still in the page for robots */
+.honeypot {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
