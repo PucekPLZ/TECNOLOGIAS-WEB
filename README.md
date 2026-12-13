@@ -1,5 +1,7 @@
 # Optica
 
+See the [three-profile demonstration guide](REVIEW.md) for administrator setup, evidence and the seven assessment criteria.
+
 ## Technologies
 - HTML, CSS, JavaScript
 - Bootstrap 5.3.8
@@ -16,7 +18,8 @@
    2. `optica/database/migrations/001_checkout_delivery.sql`
    3. `optica/database/migrations/002_contact_messages.sql`
    4. `optica/database/migrations/003_person3_features.sql`
-   5. `optica/database/seed.sql` - sample products, stock, coupons and a demo customer
+   5. `optica/database/migrations/004_operations.sql` - required shop settings
+   6. `optica/database/seed.sql` - sample products, stock, coupons and a demo customer
 5. Check the database settings in `optica/php/database.php`.
 6. Open: `http://localhost/optica/`
 
@@ -28,7 +31,7 @@ Sample coupons: `WELCOME10` (10% off, min. 30 EUR), `SAVE20` (min. 100 EUR), `SU
 - Registration and login
 - Session handling and logout
 - Role-based access (customer/admin)
-- Admin dashboard
+- Admin dashboard with calendar, orders, shipments, staff, role assignment, inbox, moderation, stock, categories, brands, promotions and settings
 - Product listing, searching and filtering
 - Adding, editing and deleting products
 - Shop: home with featured products and offers, catalog (search, filters, sorting), product pages
@@ -45,7 +48,10 @@ Sample coupons: `WELCOME10` (10% off, min. 30 EUR), `SAVE20` (min. 100 EUR), `SU
 
 ## Shop settings
 `optica/php/shop_config.php` holds the delivery methods and prices, the VAT rates per product type,
-the payment window, appointment services/hours, review settings, and invoice company details. Change them there only.
+the payment window, appointment services and invoice company details. Use Admin → Configuration for booking hours, booking horizon and review moderation.
+
+Optional supplier and purchase-order tools are off by default. To enable them, set `OPTICA_PURCHASING=1` in the PHP server environment. Database connection overrides are `OPTICA_DB_HOST`, `OPTICA_DB_USER` and `OPTICA_DB_PASSWORD`. Use a restricted database user outside local development.
+
 Local development uses Mailpit/MailHog at `127.0.0.1:1025`. Inspect the PDF in the catcher. A local `.eml` copy in `optica/storage/outbox/` alone does not count as a sent email.
 
 For delivery to real inboxes, set these environment variables for the PHP server and restart it. Keep credentials outside Git.
@@ -61,6 +67,5 @@ Use **Email invoice (PDF)** on a test order and open the attachment in the recip
 - **Email-based password reset is not implemented yet.** I couldn't get this part working, so it still needs to be completed.
 - The payment step is a demo (`PAYMENT_DEMO_MODE`): to take real payments, replace the block marked
   `PROVIDER` in `optica/php/payment.php`.
-- Messages sent from the contact page are saved in the `contact_messages` table; the admin screen to read
-  them is not built yet.
+- Messages are stored in the admin inbox. Replies are handled outside the site.
 - The "About us" page uses sample text that must be replaced.

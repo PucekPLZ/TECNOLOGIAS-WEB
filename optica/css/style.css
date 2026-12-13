@@ -815,3 +815,8 @@ a {
 @media(prefers-reduced-motion:reduce) {
     *,*::before,*::after { scroll-behavior:auto!important; transition-duration:0s!important; animation-duration:0s!important }
 }
+.invalid-feedback, .text-danger { color:#ab2432!important }
+.btn-outline-secondary { --bs-btn-color:#4d5b62 }
+@media (max-width:575.98px) {
+    .container .row.g-5,.container .row.gx-5 { --bs-gutter-x:1.5rem }
+}

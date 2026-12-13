@@ -110,3 +110,4 @@ a { text-decoration: none; }
     #workspace td { padding:6px; border:0 }
     #workspace td[data-key]::before { content:attr(data-key) " "; display:inline-block; font-weight:bold; margin-right:6px }
 }
+.btn-outline-secondary { --bs-btn-color:#46595e }

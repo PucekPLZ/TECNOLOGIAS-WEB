@@ -22,6 +22,7 @@ async function call(p,path,data,headers={}) {
 async function visit(p,path,selector) {
     await p.goto(path);
     await p.locator(selector).first().waitFor();
+    if (await p.locator('#navbar-container').count()) await p.waitForSelector('#navbar-container nav');
 }
 async function login(p,email,password) {
     await visit(p,'login.html','#email');
@@ -37,7 +38,8 @@ async function capture(p,name) {
         const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         if(overflow>2) errors.push(name+' '+width+'px overflow '+overflow);
     }
-    await audit(p,name);
+    const findings=await audit(p,name);
+    for (const f of findings) errors.push(name+' '+f.rule);
     console.log('Captured',name);
 }
 try {
@@ -55,6 +57,10 @@ try {
     assert.equal((await buyer.request.get('php/'+api+'orders')).status(),403);
     await call(buyer,'appointments.php',{...booking,time:'12:00'});
     await call(buyer,'cart.php',{action:'add',variant_id:process.env.VARIANT,quantity:1});
+    await visit(buyer,'cart.html','#couponForm');
+    await capture(buyer,'cart');
+    await visit(buyer,'checkout.html','#placeOrder');
+    await capture(buyer,'checkout');
     const placed=await call(buyer,'checkout.php',{action:'place_order',delivery_method:'standard',address_id:(await call(buyer,'checkout.php?action=init')).addresses[0].id});
     const number=placed.order.order_number;
     const payment=await call(buyer,'payment.php',{order_number:number,method:'card'});
@@ -103,5 +109,28 @@ try {
     await visit(buyer,'account.html?tab=prescriptions','#rxForm');
     await capture(buyer,'prescriptions');
     await operations(admin,call,api);
+    await visit(admin,'admin/dashboard.html?section=configuration','#workspace td');
+    await admin.locator('#workspace button').first().click();
+    await admin.fill('[name=open_hour]','8');
+    await admin.click('#save');
+    await admin.getByText('Changes saved.').waitFor();
+    assert.equal(Number((await call(admin,api+'configuration')).rows[0].open_hour),8);
+    await visit(guest,'legal.html','#cookies');
+    await guest.getByText('Cookie settings',{exact:true}).first().click();
+    await guest.getByText('Remember choice',{exact:true}).click();
+    assert.ok((await guest.context().cookies()).some(c=>c.name==='optica_choice'));
+    await guest.getByText('Cookie settings',{exact:true}).first().click();
+    await guest.getByText('Session only',{exact:true}).click();
+    assert.ok(!(await guest.context().cookies()).some(c=>c.name==='optica_choice'));
+    console.log('PASS settings dialog and browser cookie choices');
+    for (const [path,selector] of [['register','[name=confirm_password]'],['login','#password'],['forgot-password','main'],['about','main'],['locations','#storesList a'],['brands','#brandsList a'],['catalog','#productGrid a']]) {
+        await visit(guest,path+'.html',selector);
+        await capture(guest,path);
+    }
+    const productPath=await guest.locator('#productGrid a').first().getAttribute('href');
+    await visit(guest,productPath,'#addToCart');
+    await capture(guest,'product');
+    await visit(buyer,'orders.html','#orderStatusFilter');
+    await capture(buyer,'orders');
     assert.deepEqual(errors,[]);
 } finally { await browser.close(); }
