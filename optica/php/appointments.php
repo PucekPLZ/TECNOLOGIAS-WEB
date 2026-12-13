@@ -34,7 +34,7 @@ function validateBookingDate(string $dateStr): DateTimeImmutable
         throw new CartException('Please choose a valid date (YYYY-MM-DD).');
     }
 
-    $date = DateTimeImmutable::createFromFormat('Y-m-d', $dateStr);
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $dateStr);
     if (!$date || $date->format('Y-m-d') !== $dateStr) {
         throw new CartException('Please choose a valid date.');
     }

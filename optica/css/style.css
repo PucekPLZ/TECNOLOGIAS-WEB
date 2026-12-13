@@ -42,14 +42,14 @@ a {
 
 .btn-coral {
     background-color: #FF795D;
-    color: white;
+    color: #102F3A;
     border-radius: 30px;
     padding: 12px 20px;
     font-size: 12px;
 }
 
 .btn-coral:hover {
-    background-color: #EB674D;
+    background-color: #B63823;
     color: white;
 }
 
