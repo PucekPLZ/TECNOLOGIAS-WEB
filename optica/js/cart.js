@@ -43,8 +43,13 @@ const Cart = (() => {
         return data.cart;
     }
 
-    const add = (variantId, quantity) => change({ action: 'add', variant_id: variantId, quantity });
+    const add = (variantId, quantity, prescriptionId = null) => {
+        const body = { action: 'add', variant_id: variantId, quantity };
+        if (prescriptionId) body.prescription_id = prescriptionId;
+        return change(body);
+    };
     const update = (variantId, quantity) => change({ action: 'update', variant_id: variantId, quantity });
+    const setPrescription = (variantId, prescriptionId) => change({ action: 'set_prescription', variant_id: variantId, prescription_id: prescriptionId || null });
     const remove = variantId => change({ action: 'remove', variant_id: variantId });
     const clear = () => change({ action: 'clear' });
     const applyCoupon = code => change({ action: 'apply_coupon', code });
@@ -99,5 +104,5 @@ const Cart = (() => {
         observer.observe(container, { childList: true, subtree: true });
     });
 
-    return { get, add, update, remove, clear, applyCoupon, removeCoupon, refreshBadge };
+    return { get, add, update, setPrescription, remove, clear, applyCoupon, removeCoupon, refreshBadge };
 })();

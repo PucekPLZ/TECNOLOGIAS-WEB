@@ -149,11 +149,37 @@ try {
         respond(['success' => true, 'cart' => loadCartWithTotals($pdo, $cartId)]);
     }
 
-    if (!in_array($action, ['add', 'update', 'remove'], true)) {
+    if (!in_array($action, ['add', 'update', 'remove', 'set_prescription'], true)) {
         respond(['success' => false, 'message' => 'Invalid action.'], 400);
     }
 
     $variantId = cleanVariantId($input['variant_id'] ?? null);
+
+    /* SET PRESCRIPTION */
+    if ($action === 'set_prescription') {
+        $userId = sessionUserId($pdo);
+        $prescriptionId = validateCustomerPrescription($pdo, $userId, $input['prescription_id'] ?? null);
+
+        $cartId = findCartId($pdo, false);
+        if (!$cartId) {
+            throw new CartException('Your cart is empty.', 404);
+        }
+
+        $updated = $pdo->prepare("UPDATE cart_items SET prescription_id = ? WHERE cart_id = ? AND variant_id = ?");
+        $updated->execute([$prescriptionId, $cartId, $variantId]);
+
+        if ($updated->rowCount() === 0) {
+            $exists = $pdo->prepare("SELECT id FROM cart_items WHERE cart_id = ? AND variant_id = ?");
+            $exists->execute([$cartId, $variantId]);
+            if (!$exists->fetchColumn()) {
+                throw new CartException('This product is not in your cart.', 404);
+            }
+        }
+
+        $pdo->prepare("UPDATE carts SET updated_at = CURRENT_TIMESTAMP(6) WHERE id = ?")->execute([$cartId]);
+
+        respond(['success' => true, 'cart' => loadCartWithTotals($pdo, $cartId)]);
+    }
 
     /* REMOVE */
     if ($action === 'remove') {
@@ -170,6 +196,10 @@ try {
 
     /* ADD / UPDATE */
     $quantity = cleanQuantity($input['quantity'] ?? null);
+    $hasPrescriptionInput = array_key_exists('prescription_id', $input);
+    $prescriptionId = $hasPrescriptionInput
+        ? validateCustomerPrescription($pdo, sessionUserId($pdo), $input['prescription_id'])
+        : null;
 
     $stock = variantAvailability($pdo, $variantId);
 
@@ -215,12 +245,17 @@ try {
         }
 
         $pdo->prepare(
-            "INSERT INTO cart_items (id, cart_id, variant_id, quantity) VALUES (?, ?, ?, ?)"
-        )->execute([newUuid(), $cartId, $variantId, $newQuantity]);
+            "INSERT INTO cart_items (id, cart_id, variant_id, quantity, prescription_id) VALUES (?, ?, ?, ?, ?)"
+        )->execute([newUuid(), $cartId, $variantId, $newQuantity, $prescriptionId]);
 
     } else {
-        $pdo->prepare("UPDATE cart_items SET quantity = ? WHERE cart_id = ? AND variant_id = ?")
-            ->execute([$newQuantity, $cartId, $variantId]);
+        if ($hasPrescriptionInput) {
+            $pdo->prepare("UPDATE cart_items SET quantity = ?, prescription_id = ? WHERE cart_id = ? AND variant_id = ?")
+                ->execute([$newQuantity, $prescriptionId, $cartId, $variantId]);
+        } else {
+            $pdo->prepare("UPDATE cart_items SET quantity = ? WHERE cart_id = ? AND variant_id = ?")
+                ->execute([$newQuantity, $cartId, $variantId]);
+        }
     }
 
     $pdo->prepare("UPDATE carts SET updated_at = CURRENT_TIMESTAMP(6) WHERE id = ?")->execute([$cartId]);

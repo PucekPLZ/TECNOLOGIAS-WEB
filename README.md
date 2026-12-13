@@ -15,7 +15,8 @@
    1. `optica/database/optica.sql` - schema
    2. `optica/database/migrations/001_checkout_delivery.sql`
    3. `optica/database/migrations/002_contact_messages.sql`
-   4. `optica/database/seed.sql` - sample products, stock, coupons and a demo customer
+   4. `optica/database/migrations/003_person3_features.sql`
+   5. `optica/database/seed.sql` - sample products, stock, coupons and a demo customer
 5. Check the database settings in `optica/php/database.php`.
 6. Open: `http://localhost/optica/`
 
@@ -36,10 +37,25 @@ Sample coupons: `WELCOME10` (10% off, min. 30 EUR), `SAVE20` (min. 100 EUR), `SU
 - Checkout (address, delivery or store pickup), order confirmation, order history
 - Simulated payment step (no real payment is made); stock is reserved when the order is placed and
   becomes a sale when it is paid. Unpaid orders are cancelled after 30 minutes and their stock released.
+- Customer account (`account.html`): personal details, password update, saved addresses, preferences, and prescriptions
+- Prescriptions (`OD`/`OI`) linked to prescription products in cart, checkout, and order items
+- Appointment booking (`appointments.html`) with service, store, date, live slot availability, confirmation, upcoming & history
+- Order & shipment tracking (`orders.html`, `order-confirmation.html`) and product reviews (`product.html`)
+- PDF invoice generation (`php/invoice.php`) and automatic email attachment (`php/mail_lib.php`, `php/mail_config.php`)
 
 ## Shop settings
 `optica/php/shop_config.php` holds the delivery methods and prices, the VAT rates per product type,
-the payment window and the payment methods. Change them there only.
+the payment window, appointment services/hours, review settings, and invoice company details. Change them there only.
+Local development uses Mailpit/MailHog at `127.0.0.1:1025`. Inspect the PDF in the catcher. A local `.eml` copy in `optica/storage/outbox/` alone does not count as a sent email.
+
+For delivery to real inboxes, set these environment variables for the PHP server and restart it. Keep credentials outside Git.
+
+- `OPTICA_MAIL_SMTP_HOST` and `OPTICA_MAIL_SMTP_PORT` (usually 587)
+- `OPTICA_MAIL_SMTP_ENCRYPTION` (`tls` for STARTTLS or `ssl` for port 465)
+- `OPTICA_MAIL_SMTP_USERNAME` and `OPTICA_MAIL_SMTP_PASSWORD`
+- `OPTICA_MAIL_FROM_ADDRESS` (a sender authorized by the provider)
+
+Use **Email invoice (PDF)** on a test order and open the attachment in the recipient inbox. SMTP acceptance alone does not prove delivery.
 
 ## Known limitations
 - **Email-based password reset is not implemented yet.** I couldn't get this part working, so it still needs to be completed.
