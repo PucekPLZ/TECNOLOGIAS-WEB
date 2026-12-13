@@ -130,6 +130,9 @@ function sendViaSmtp(string $toEmail, string $rawMessage): void
             smtpCommand($socket, "EHLO $ehloHost", [250]);
         }
 
+        if (MAIL_SMTP_USERNAME !== '' && !in_array(MAIL_SMTP_ENCRYPTION, ['tls', 'ssl'], true)) {
+            throw new RuntimeException('Authenticated SMTP requires TLS or SSL.');
+        }
         if (MAIL_SMTP_USERNAME !== '') {
             smtpCommand($socket, 'AUTH LOGIN', [334]);
             smtpCommand($socket, base64_encode(MAIL_SMTP_USERNAME), [334]);
@@ -149,7 +152,8 @@ function sendViaSmtp(string $toEmail, string $rawMessage): void
             throw new RuntimeException("SMTP DATA error ($dataCode): $dataMsg");
         }
 
-        smtpCommand($socket, 'QUIT', [221]);
+        // DATA was accepted. A closed connection during QUIT must not trigger a retry.
+        @fwrite($socket, "QUIT\r\n");
     } finally {
         fclose($socket);
     }
@@ -192,7 +196,7 @@ function sendOpticaEmail(
             $outboxFile = saveOutboxCopy($toEmail, $mime['raw']);
         }
         return [
-            'sent' => $outboxFile !== null,
+            'sent' => false,
             'transport' => 'outbox',
             'outbox_file' => $outboxFile,
             'error' => $outboxFile ? null : 'Could not write email to outbox.'
@@ -216,7 +220,7 @@ function sendOpticaEmail(
                     $outboxFile = saveOutboxCopy($toEmail, $mime['raw']);
                 }
                 return [
-                    'sent' => $outboxFile !== null,
+                    'sent' => false,
                     'transport' => 'outbox_fallback',
                     'outbox_file' => $outboxFile,
                     'error' => $e->getMessage()

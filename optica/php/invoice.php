@@ -90,18 +90,16 @@ try {
 
     $result = emailOrderInvoice($pdo, $userId, (int)$number);
     if (!$result['sent']) {
-        throw new CartException($result['error'] ?: 'Could not send invoice email.', 500);
+        $message = $result['outbox_file']
+            ? 'Invoice saved locally only. No email was sent.'
+            : 'Could not send the invoice. Please try again later.';
+        throw new CartException($message, 503);
     }
-
-    $msg = $result['transport'] === 'smtp' || $result['transport'] === 'mail'
-        ? 'Invoice PDF emailed to your order email address.'
-        : 'Invoice email with PDF attachment was saved to the local outbox (' . ($result['outbox_file'] ?? '') . ').';
 
     respondJson([
         'success' => true,
-        'message' => $msg,
-        'transport' => $result['transport'],
-        'outbox_file' => $result['outbox_file']
+        'message' => 'Invoice PDF accepted by the mail service.',
+        'transport' => $result['transport']
     ]);
 } catch (CartException $e) {
     respondJson(['success' => false, 'message' => $e->getMessage()], $e->status);

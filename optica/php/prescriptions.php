@@ -262,10 +262,16 @@ try {
         $pdo->beginTransaction();
 
         if ($rxId) {
-            $own = $pdo->prepare("SELECT id FROM prescriptions WHERE id = ? AND customer_id = ?");
+            $own = $pdo->prepare("SELECT id FROM prescriptions WHERE id = ? AND customer_id = ? FOR UPDATE");
             $own->execute([$rxId, $userId]);
             if (!$own->fetchColumn()) {
                 throw new CartException('Prescription not found.', 404);
+            }
+
+            $used = $pdo->prepare("SELECT 1 FROM order_items WHERE prescription_id = ? LIMIT 1 FOR UPDATE");
+            $used->execute([$rxId]);
+            if ($used->fetchColumn()) {
+                throw new CartException('This prescription is linked to an order. Add a new prescription instead.', 409);
             }
 
             $pdo->prepare(

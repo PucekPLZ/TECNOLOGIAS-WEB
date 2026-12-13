@@ -91,8 +91,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         return `
             <div class="info-card mb-4 border-success" role="status">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                    <h2 class="h5 mb-0">Booking confirmed</h2>
-                    <span class="status-badge status-confirmed">${esc(confirmation.booking_reference)}</span>
+                    <h2 class="h5 mb-0">Booking request submitted — pending confirmation</h2>
+                    <span class="status-badge status-pending">${esc(confirmation.booking_reference)}</span>
                 </div>
                 <p class="mb-2">
                     We have registered your <strong>${esc(confirmation.service_name)}</strong> request for
@@ -186,7 +186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </fieldset>
 
                     <p id="aptFormMessage" class="small text-danger mb-2" role="alert"></p>
-                    <button type="submit" class="btn btn-coral" id="aptSubmitBtn">Confirm appointment</button>
+                    <button type="submit" class="btn btn-coral" id="aptSubmitBtn">Request appointment</button>
                 </form>
             </div>`;
     }
@@ -323,7 +323,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (err) {
                 msg.textContent = err.message;
                 btn.disabled = false;
-                btn.textContent = 'Confirm appointment';
+                btn.textContent = 'Request appointment';
             }
         });
 

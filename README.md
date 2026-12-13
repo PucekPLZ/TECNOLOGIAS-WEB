@@ -46,7 +46,16 @@ Sample coupons: `WELCOME10` (10% off, min. 30 EUR), `SAVE20` (min. 100 EUR), `SU
 ## Shop settings
 `optica/php/shop_config.php` holds the delivery methods and prices, the VAT rates per product type,
 the payment window, appointment services/hours, review settings, and invoice company details. Change them there only.
-`optica/php/mail_config.php` holds SMTP settings (defaults to local Mailpit/MailHog on `127.0.0.1:1025`, with `.eml` outbox fallback in `optica/storage/outbox/`).
+Local development uses Mailpit/MailHog at `127.0.0.1:1025`. Inspect the PDF in the catcher. A local `.eml` copy in `optica/storage/outbox/` alone does not count as a sent email.
+
+For delivery to real inboxes, set these environment variables for the PHP server and restart it. Keep credentials outside Git.
+
+- `OPTICA_MAIL_SMTP_HOST` and `OPTICA_MAIL_SMTP_PORT` (usually 587)
+- `OPTICA_MAIL_SMTP_ENCRYPTION` (`tls` for STARTTLS or `ssl` for port 465)
+- `OPTICA_MAIL_SMTP_USERNAME` and `OPTICA_MAIL_SMTP_PASSWORD`
+- `OPTICA_MAIL_FROM_ADDRESS` (a sender authorized by the provider)
+
+Use **Email invoice (PDF)** on a test order and open the attachment in the recipient inbox. SMTP acceptance alone does not prove delivery.
 
 ## Known limitations
 - **Email-based password reset is not implemented yet.** I couldn't get this part working, so it still needs to be completed.
