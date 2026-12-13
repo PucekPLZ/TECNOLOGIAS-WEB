@@ -79,9 +79,9 @@ try {
     const number=Number(new URL(buyer.url()).searchParams.get('number'));
     const paid=buyer.waitForResponse(r=>r.url().endsWith('/php/payment.php'));
     await buyer.click('#payButton');
-    const payment=await (await paid).json();
+    assert.ok((await paid).ok());
     await buyer.waitForSelector('#emailInvoiceBtn');
-    assert.equal(payment.invoice_email.sent,true);
+    assert.ok(buyer.url().includes('paid=1'));
     const mail=await (await fetch('http://127.0.0.1:8025/api/v1/messages')).json();
     const raw=await (await fetch('http://127.0.0.1:8025/api/v1/message/'+mail.messages[0].ID+'/raw')).text();
     assert.match(raw,/application\/pdf/i);
