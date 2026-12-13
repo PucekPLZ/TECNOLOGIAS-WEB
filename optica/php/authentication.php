@@ -1,7 +1,7 @@
 
 <?php
 
-session_start();
+require_once __DIR__ . '/session.php';
 
 require_once __DIR__ . '/database.php';
 
@@ -42,6 +42,12 @@ if ($action === 'register') {
     $password = $_POST['password'] ?? '';
     $confirmPassword = $_POST['confirm_password'] ?? '';
 
+    if (mb_strlen($firstName)>100 || mb_strlen($lastName)>100 || strlen($email)>254) {
+        sendResponse(false, 'Names are limited to 100 characters and email to 254.', null, 400);
+    }
+    if ($phone!=='' && (!preg_match('/^[+0-9 ().-]{6,30}$/D',$phone) || strlen(preg_replace('/\D/','',$phone))<6)) {
+        sendResponse(false, 'Enter a phone number with at least six digits or leave it blank.', null, 400);
+    }
     // Validate input
     if ($firstName === '' || $lastName === '') {
         sendResponse(false, 'Please enter your first and last name.', null, 400);
@@ -210,7 +216,7 @@ if ($action === 'login') {
         sendResponse(
             true,
             'Login successful.',
-            'index.html'
+            $user['role_code'] === 'admin' ? 'admin/dashboard.html' : 'index.html'
         );
 
     } catch (Throwable $e) {

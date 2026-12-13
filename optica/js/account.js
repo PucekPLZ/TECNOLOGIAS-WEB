@@ -269,10 +269,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         return `
             <tr>
                 <th scope="row">${eyeLabel} (${code})</th>
-                <td><input type="number" step="0.25" min="-20" max="20" class="form-control form-control-sm" id="rx${code}Sphere" placeholder="-1.50" value="${esc(val('sphere'))}"></td>
-                <td><input type="number" step="0.25" min="-10" max="10" class="form-control form-control-sm" id="rx${code}Cyl" placeholder="-0.75" value="${esc(val('cylinder'))}"></td>
-                <td><input type="number" step="1" min="0" max="180" class="form-control form-control-sm" id="rx${code}Axis" placeholder="90" value="${esc(val('axis'))}"></td>
-                <td><input type="number" step="0.25" min="0" max="5" class="form-control form-control-sm" id="rx${code}Add" placeholder="1.00" value="${esc(val('addition'))}"></td>
+                <td><input type="number" step="0.25" min="-20" max="20" class="form-control form-control-sm" aria-label="${code} Sphere" id="rx${code}Sphere" placeholder="-1.50" value="${esc(val('sphere'))}"></td>
+                <td><input type="number" step="0.25" min="-10" max="10" class="form-control form-control-sm" aria-label="${code} Cyl" id="rx${code}Cyl" placeholder="-0.75" value="${esc(val('cylinder'))}"></td>
+                <td><input type="number" step="1" min="0" max="180" class="form-control form-control-sm" aria-label="${code} Axis" id="rx${code}Axis" placeholder="90" value="${esc(val('axis'))}"></td>
+                <td><input type="number" step="0.25" min="0" max="5" class="form-control form-control-sm" aria-label="${code} Add" id="rx${code}Add" placeholder="1.00" value="${esc(val('addition'))}"></td>
             </tr>`;
     }
 

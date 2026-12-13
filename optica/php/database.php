@@ -1,9 +1,9 @@
 <?php
 
-$host = '127.0.0.1';
+$host = getenv('OPTICA_DB_HOST') ?: '127.0.0.1';
 $dbname = 'optica';
-$username = 'root';
-$password = '';
+$username = getenv('OPTICA_DB_USER') ?: 'root';
+$password = getenv('OPTICA_DB_PASSWORD') ?: '';
 
 try {
     $pdo = new PDO(

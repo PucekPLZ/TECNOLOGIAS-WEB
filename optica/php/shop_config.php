@@ -87,13 +87,14 @@ const APPOINTMENT_SERVICES = [
 ];
 
 const APPOINTMENT_SLOT_MINUTES = 30;
-const APPOINTMENT_OPEN_HOUR = 10;      // 10:00
-const APPOINTMENT_CLOSE_HOUR = 20;     // last slot ends at 20:00
-const APPOINTMENT_MAX_DAYS_AHEAD = 60;
+$settings = $pdo->query('SELECT * FROM shop_settings WHERE id = 1')->fetch();
+define('APPOINTMENT_OPEN_HOUR', (int)$settings['open_hour']);
+define('APPOINTMENT_CLOSE_HOUR', (int)$settings['close_hour']);
+define('APPOINTMENT_MAX_DAYS_AHEAD', (int)$settings['max_days']);
 
 // Product reviews
 const REVIEWS_ENABLED = true;
-const REVIEW_AUTO_APPROVE = true;
+define('REVIEW_AUTO_APPROVE', (bool)$settings['approve_reviews']);
 
 // Company details printed on PDF invoices
 const INVOICE_COMPANY = [

@@ -278,6 +278,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <textarea id="orderNote" class="form-control" rows="2" maxlength="500"></textarea>
                         </div>
 
+                        <p class="small">Demo checkout only. Use fictitious data. <a href="legal.html#terms" target="_blank" rel="noopener">Terms and privacy (new tab)</a></p>
                         <p id="checkoutMessage" class="text-danger" role="alert"></p>
 
                         <button type="submit" id="placeOrder" class="btn btn-coral">Place order</button>

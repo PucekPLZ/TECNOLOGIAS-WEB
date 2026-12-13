@@ -12,7 +12,7 @@
 |--------------------------------------------------------------------------
 */
 
-session_start();
+require_once __DIR__ . '/session.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -217,7 +217,7 @@ try {
         $issuedAt = trim((string)($input['issued_at'] ?? ''));
         $expiresAt = trim((string)($input['expires_at'] ?? ''));
 
-        $issuedDt = DateTimeImmutable::createFromFormat('Y-m-d', $issuedAt);
+        $issuedDt = DateTimeImmutable::createFromFormat('!Y-m-d', $issuedAt);
         if (!$issuedDt || $issuedDt->format('Y-m-d') !== $issuedAt) {
             throw new CartException('Please enter a valid issue date (YYYY-MM-DD).');
         }
@@ -227,7 +227,7 @@ try {
 
         $expiresVal = null;
         if ($expiresAt !== '') {
-            $expiresDt = DateTimeImmutable::createFromFormat('Y-m-d', $expiresAt);
+            $expiresDt = DateTimeImmutable::createFromFormat('!Y-m-d', $expiresAt);
             if (!$expiresDt || $expiresDt->format('Y-m-d') !== $expiresAt) {
                 throw new CartException('Please enter a valid expiry date (YYYY-MM-DD).');
             }

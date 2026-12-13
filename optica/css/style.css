@@ -37,19 +37,19 @@ a {
 }
 
 .nav-link:hover {
-    color: #FF795D;
+    color: #A93724;
 }
 
 .btn-coral {
     background-color: #FF795D;
-    color: white;
+    color: #102F3A;
     border-radius: 30px;
     padding: 12px 20px;
     font-size: 12px;
 }
 
 .btn-coral:hover {
-    background-color: #EB674D;
+    background-color: #B63823;
     color: white;
 }
 
@@ -66,7 +66,7 @@ a {
 }
 
 .hero-label {
-    color: #328F73;
+    color: #1D6955;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
@@ -82,7 +82,7 @@ a {
 }
 
 .hero-description {
-    color: #667477;
+    color: #536366;
     font-size: 15px;
     line-height: 1.8;
     max-width: 470px;
@@ -123,7 +123,7 @@ a {
 }
 
 .hero-note {
-    color: #667477;
+    color: #536366;
     font-size: 11px;
 }
 
@@ -158,7 +158,7 @@ a {
     left: 40px;
 
     background-color: #FF795D;
-    color: white;
+    color: #102F3A;
 
     padding: 15px 20px;
     border-radius: 10px;
@@ -194,7 +194,7 @@ a {
 }
 
 .register-brand:hover {
-    color: #FF795D;
+    color: #A93724;
 }
 
 .register-title {
@@ -205,7 +205,7 @@ a {
 }
 
 .register-description {
-    color: #667477;
+    color: #536366;
     font-size: 14px;
     line-height: 1.7;
     margin-bottom: 30px;
@@ -240,7 +240,7 @@ a {
 }
 
 .register-login-text {
-    color: #667477;
+    color: #536366;
     font-size: 13px;
     text-align: center;
     margin-top: 25px;
@@ -248,25 +248,25 @@ a {
 }
 
 .register-login-text a {
-    color: #328F73;
+    color: #1D6955;
     font-weight: 600;
 }
 
 .register-login-text a:hover {
-    color: #FF795D;
+    color: #A93724;
 }
 
 
 /* LOGIN PAGE */
 
 .login-forgot-link {
-    color: #328F73;
+    color: #1D6955;
     font-size: 13px;
     font-weight: 600;
 }
 
 .login-forgot-link:hover {
-    color: #FF795D;
+    color: #A93724;
 }
 
 
@@ -333,7 +333,7 @@ a {
 
 .product-badge-sale {
     background-color: #FF795D;
-    color: #FFFFFF;
+    color: #102F3A;
 }
 
 .product-badge-out {
@@ -350,7 +350,7 @@ a {
 .product-card-brand {
     margin-bottom: 2px;
     font-size: 12px;
-    color: #667477;
+    color: #536366;
 }
 
 .product-card-name {
@@ -371,7 +371,7 @@ a {
 .product-price-old {
     margin-left: 4px;
     font-size: 13px;
-    color: #667477;
+    color: #536366;
 }
 
 .product-card:focus-visible,
@@ -468,7 +468,7 @@ a {
 }
 
 .variant-out {
-    color: #8A9598;
+    color: #536366;
     text-decoration: line-through;
 }
 
@@ -490,7 +490,7 @@ a {
 
 .cart-badge {
     background-color: #FF795D;
-    color: #FFFFFF;
+    color: #102F3A;
     font-size: 11px;
 }
 
@@ -613,7 +613,7 @@ a {
 .option-card-disabled {
     cursor: not-allowed;
     background-color: #F1F3EE;
-    color: #667477;
+    color: #536366;
 }
 
 .option-card .form-check-input {
@@ -633,7 +633,7 @@ a {
 .option-card-text {
     display: block;
     font-size: 14px;
-    color: #667477;
+    color: #536366;
 }
 
 .option-card-price {
@@ -733,7 +733,7 @@ a {
     position: relative;
     text-align: center;
     font-size: 12px;
-    color: #667477;
+    color: #536366;
 }
 
 .tracking-dot {
@@ -767,7 +767,7 @@ a {
 }
 
 .review-stars {
-    color: #FF795D;
+    color: #A93724;
     letter-spacing: 1px;
 }
 
@@ -790,3 +790,34 @@ a {
     }
 }
 
+
+.site-notices,.cookie-panel { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:1rem; padding:1.2rem; background:#102f3a; color:white; font-size:.94rem }
+.site-notices a,.cookie-panel a { color:white; text-decoration:underline }
+.site-notices button,.cookie-panel button { border:1px solid #b0e1cd; padding:.55rem .9rem; color:#102f3a; background:#dcf4ea; border-radius:.4rem }
+.cookie-panel { background:#174c49; text-align:left }
+.cookie-panel p { margin:0; max-width:56ch }
+.cookie-panel[hidden] { display:none }
+.skip-content { position:fixed; z-index:2000; top:-100px; left:1rem; background:white; padding:12px }
+.skip-content:focus { top:0 }
+:focus-visible { outline:3px solid #176abe; outline-offset:3px }
+.legal { width:min(92%,760px); margin:3rem auto; line-height:1.7 }
+.legal h2 { margin-top:2rem }
+.legal a { text-decoration:underline; color:#17654d }
+@media(max-width:1199px) { #mainNavbar .nav-link { white-space:normal } }
+@media(max-width:600px) {
+    .tracking-steps { grid-template-columns:1fr; text-align:left }
+    .tracking-step { display:flex; gap:.75rem; align-items:center; text-align:left }
+    .tracking-step::before,.tracking-step::after { display:none }
+    main, .info-card, .checkout-step { min-width:0; overflow-wrap:anywhere }
+    input, select, textarea { max-width:100% }
+    .site-notices,.cookie-panel { gap:.7rem; justify-content:flex-start }
+}
+@media(prefers-reduced-motion:reduce) {
+    *,*::before,*::after { scroll-behavior:auto!important; transition-duration:0s!important; animation-duration:0s!important }
+}
+.invalid-feedback, .text-danger { color:#ab2432!important }
+.btn-outline-secondary { --bs-btn-color:#4d5b62 }
+@media (max-width:575.98px) {
+    .container .row.g-5,.container .row.gx-5 { --bs-gutter-x:1.5rem }
+}
+.text-success { color:#176747!important }

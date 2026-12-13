@@ -285,3 +285,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     stateToControls();
     load();
 });
+
+document.addEventListener('DOMContentLoaded',()=>{
+    const min=document.getElementById('minPrice'), max=document.getElementById('maxPrice');
+    if(!min || !max) return;
+    const message=document.createElement('p');
+    message.setAttribute('role','alert');
+    message.className='text-danger small';
+    max.closest('fieldset').append(message);
+    function checkRange(){
+        const invalid=min.valueAsNumber>max.valueAsNumber;
+        message.textContent=invalid?'Maximum price must be at least the minimum.':
+            (min.valueAsNumber<0 || max.valueAsNumber<0?'Prices cannot be negative.':'');
+        max.setAttribute('aria-invalid',String(invalid || max.valueAsNumber<0));
+        min.setAttribute('aria-invalid',String(min.valueAsNumber<0));
+    }
+    for (const field of [min,max]) field.addEventListener('input',checkRange);
+    document.getElementById('clearFilters').addEventListener('click',checkRange);
+});

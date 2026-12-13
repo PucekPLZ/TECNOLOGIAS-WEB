@@ -1,6 +1,6 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../session.php';
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../database.php';
@@ -38,6 +38,7 @@ $_SESSION['user_name'] = $fullName;
 http_response_code(200);
 echo json_encode([
     'authorized' => true,
+    'purchasing' => getenv('OPTICA_PURCHASING') === '1',
     'user' => [
         'name' => $fullName
     ]
