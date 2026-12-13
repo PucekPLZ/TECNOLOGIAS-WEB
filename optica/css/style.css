@@ -718,3 +718,75 @@ a {
     overflow: hidden;
 }
 
+/* ORDER TRACKING STEPPER & REVIEWS (Person 3) */
+
+.tracking-steps {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.tracking-step {
+    position: relative;
+    text-align: center;
+    font-size: 12px;
+    color: #667477;
+}
+
+.tracking-dot {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: #E1E7E4;
+    border: 2px solid #C9D2CF;
+    margin-bottom: 6px;
+}
+
+.tracking-step.is-done .tracking-dot {
+    background-color: #328F73;
+    border-color: #328F73;
+}
+
+.tracking-step.is-current .tracking-dot {
+    background-color: #FF795D;
+    border-color: #FF795D;
+}
+
+.tracking-step.is-done .tracking-label,
+.tracking-step.is-current .tracking-label {
+    color: #102F3A;
+    font-weight: 700;
+}
+
+.tracking-label {
+    display: block;
+}
+
+.review-stars {
+    color: #FF795D;
+    letter-spacing: 1px;
+}
+
+@media (max-width: 575.98px) {
+    .tracking-steps {
+        grid-template-columns: 1fr;
+        text-align: left;
+    }
+
+    .tracking-step {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+    }
+
+    .tracking-dot {
+        margin-bottom: 0;
+        flex-shrink: 0;
+    }
+}
+

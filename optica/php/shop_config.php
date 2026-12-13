@@ -66,3 +66,40 @@ const PAYMENT_METHODS = [
     'paypal' => 'PayPal',
     'bizum' => 'Bizum'
 ];
+
+// Appointment booking settings (Person 3)
+const APPOINTMENT_SERVICES = [
+    'eye_exam' => [
+        'name' => 'Comprehensive eye exam',
+        'description' => 'Full visual acuity and refraction check with an optician.',
+        'duration_minutes' => 30
+    ],
+    'contact_lens_fitting' => [
+        'name' => 'Contact lens fitting',
+        'description' => 'Corneal check and trial lenses adapted to your prescription.',
+        'duration_minutes' => 30
+    ],
+    'frame_adjustment' => [
+        'name' => 'Frame adjustment & care',
+        'description' => 'Temple alignment, nose-pad tuning, and ultrasonic cleaning.',
+        'duration_minutes' => 30
+    ]
+];
+
+const APPOINTMENT_SLOT_MINUTES = 30;
+const APPOINTMENT_OPEN_HOUR = 10;      // 10:00
+const APPOINTMENT_CLOSE_HOUR = 20;     // last slot ends at 20:00
+const APPOINTMENT_MAX_DAYS_AHEAD = 60;
+
+// Product reviews
+const REVIEWS_ENABLED = true;
+const REVIEW_AUTO_APPROVE = true;
+
+// Company details printed on PDF invoices
+const INVOICE_COMPANY = [
+    'name' => 'Optica Vision S.L.',
+    'tax_id' => 'B-18000001',
+    'address' => 'Calle Reyes Catolicos 12, 18009 Granada, Spain',
+    'email' => 'hello@optica.test',
+    'phone' => '+34 958 000 111'
+];

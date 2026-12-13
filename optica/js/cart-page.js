@@ -4,6 +4,28 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const root = document.getElementById('cartRoot');
     const message = document.getElementById('cartMessage');
+    let customerPrescriptions = null; // null when guest, array when logged in
+
+    async function loadPrescriptionsIfNeeded(cart) {
+        if (customerPrescriptions !== null || !cart.items.some(i => i.requires_prescription)) {
+            return;
+        }
+        try {
+            const res = await fetch('php/prescriptions.php', {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.success) {
+                    customerPrescriptions = (data.prescriptions || []).filter(p => !p.is_expired);
+                }
+            }
+        } catch (err) {
+            console.error('Prescription load error:', err);
+        }
+    }
 
     function showError(text) {
         message.textContent = text || '';
@@ -19,8 +41,27 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? ` <s class="product-price-old">${Shop.formatPrice(item.compare_at_price)}</s>` : '';
         const issue = item.issue
             ? `<p class="small text-danger mb-1">${Shop.escapeHtml(item.issue_message)}</p>` : '';
-        const prescription = item.requires_prescription
-            ? '<p class="small mb-1">Prescription required.</p>' : '';
+        let prescription = '';
+        if (item.requires_prescription) {
+            if (Array.isArray(customerPrescriptions)) {
+                const opts = customerPrescriptions.map(p =>
+                    `<option value="${Shop.escapeHtml(p.id)}"${item.prescription_id === p.id ? ' selected' : ''}>${Shop.escapeHtml(p.label)}</option>`
+                ).join('');
+                prescription = `
+                    <div class="mt-1 mb-2">
+                        <label for="rx-${Shop.escapeHtml(item.variant_id)}" class="small fw-semibold d-block mb-1">
+                            Prescription ${item.prescription_id ? '' : '<span class="text-danger">(required at checkout)</span>'}
+                        </label>
+                        <select id="rx-${Shop.escapeHtml(item.variant_id)}" class="form-select form-select-sm" data-action="prescription">
+                            <option value="">Select a prescription&hellip;</option>
+                            ${opts}
+                        </select>
+                        <a href="account.html?tab=prescriptions" class="small text-decoration-underline">Add or manage prescriptions</a>
+                    </div>`;
+            } else {
+                prescription = '<p class="small mb-1">Prescription required (attach after <a href="login.html" class="text-decoration-underline">logging in</a>).</p>';
+            }
+        }
         const image = item.image
             ? `<img src="${Shop.escapeHtml(item.image)}" alt="" class="cart-line-image">` : '';
 
@@ -150,12 +191,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         showError('');
 
         try {
-            render(await task());
+            const cart = await task();
+            await loadPrescriptionsIfNeeded(cart);
+            render(cart);
         } catch (error) {
             showError(error.message);
 
             try {
-                render(await Cart.get());
+                const cart = await Cart.get();
+                await loadPrescriptionsIfNeeded(cart);
+                render(cart);
             } catch (reloadError) {
                 console.error('Cart reload error:', reloadError);
             }
@@ -163,6 +208,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     root.addEventListener('change', event => {
+        const rxSelect = event.target.closest('select[data-action="prescription"]');
+        if (rxSelect) {
+            const variantId = rxSelect.closest('.cart-line').dataset.variant;
+            run(() => Cart.setPrescription(variantId, rxSelect.value || null));
+            return;
+        }
+
         const input = event.target.closest('input[data-action="quantity"]');
         if (!input) return;
 
@@ -217,7 +269,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     try {
-        render(await Cart.get());
+        const cart = await Cart.get();
+        await loadPrescriptionsIfNeeded(cart);
+        render(cart);
     } catch (error) {
         console.error('Cart error:', error);
         root.innerHTML = '<p class="text-muted">We could not load your cart. Please try again later.</p>';

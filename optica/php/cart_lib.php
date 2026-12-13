@@ -47,6 +47,39 @@ function fromCents(int $cents): float
     return round($cents / 100, 2);
 }
 
+function validateCustomerPrescription(PDO $pdo, ?string $userId, $prescriptionId): ?string
+{
+    if ($prescriptionId === null || $prescriptionId === '') {
+        return null;
+    }
+
+    if (!$userId) {
+        throw new CartException('Please log in to attach a prescription.', 401);
+    }
+
+    if (!is_string($prescriptionId) || !preg_match('/^[0-9a-f-]{36}$/', $prescriptionId)) {
+        throw new CartException('Invalid prescription selection.');
+    }
+
+    $query = $pdo->prepare(
+        "SELECT id, (expires_at IS NOT NULL AND expires_at < CURDATE()) AS is_expired
+         FROM prescriptions
+         WHERE id = ? AND customer_id = ?"
+    );
+    $query->execute([$prescriptionId, $userId]);
+    $row = $query->fetch();
+
+    if (!$row) {
+        throw new CartException('Selected prescription was not found.', 404);
+    }
+
+    if ((int)$row['is_expired'] === 1) {
+        throw new CartException('The selected prescription has expired. Please add a valid prescription.');
+    }
+
+    return $row['id'];
+}
+
 /* ID of the logged-in customer, or null for guests. */
 function sessionUserId(PDO $pdo): ?string
 {
@@ -125,10 +158,10 @@ function mergeGuestCart(PDO $pdo, string $userId): void
             return;
         }
 
-        $items = $pdo->prepare("SELECT variant_id, quantity FROM cart_items WHERE cart_id = ?");
+        $items = $pdo->prepare("SELECT variant_id, quantity, prescription_id FROM cart_items WHERE cart_id = ?");
         $items->execute([$guestId]);
 
-        $existing = $pdo->prepare("SELECT quantity FROM cart_items WHERE cart_id = ? AND variant_id = ?");
+        $existing = $pdo->prepare("SELECT quantity, prescription_id FROM cart_items WHERE cart_id = ? AND variant_id = ?");
         $lineCount = $pdo->prepare("SELECT COUNT(*) FROM cart_items WHERE cart_id = ?");
 
         foreach ($items->fetchAll() as $item) {
@@ -140,9 +173,9 @@ function mergeGuestCart(PDO $pdo, string $userId): void
             }
 
             $existing->execute([$userCartId, $item['variant_id']]);
-            $current = $existing->fetchColumn();
+            $currentRow = $existing->fetch();
 
-            if ($current === false) {
+            if (!$currentRow) {
                 $lineCount->execute([$userCartId]);
 
                 if ((int)$lineCount->fetchColumn() >= CART_MAX_LINES) {
@@ -150,16 +183,18 @@ function mergeGuestCart(PDO $pdo, string $userId): void
                 }
 
                 $pdo->prepare(
-                    "INSERT INTO cart_items (id, cart_id, variant_id, quantity) VALUES (?, ?, ?, ?)"
+                    "INSERT INTO cart_items (id, cart_id, variant_id, quantity, prescription_id) VALUES (?, ?, ?, ?, ?)"
                 )->execute([
                     newUuid(), $userCartId, $item['variant_id'],
-                    min((int)$item['quantity'], $stock['max_quantity'])
+                    min((int)$item['quantity'], $stock['max_quantity']),
+                    $item['prescription_id']
                 ]);
 
             } else {
-                $pdo->prepare("UPDATE cart_items SET quantity = ? WHERE cart_id = ? AND variant_id = ?")
+                $pdo->prepare("UPDATE cart_items SET quantity = ?, prescription_id = COALESCE(prescription_id, ?) WHERE cart_id = ? AND variant_id = ?")
                     ->execute([
-                        min((int)$current + (int)$item['quantity'], $stock['max_quantity']),
+                        min((int)$currentRow['quantity'] + (int)$item['quantity'], $stock['max_quantity']),
+                        $item['prescription_id'],
                         $userCartId, $item['variant_id']
                     ]);
             }
@@ -257,6 +292,10 @@ function loadCart(PDO $pdo, ?string $cartId): array
 
     $query = $pdo->prepare(
         "SELECT ci.variant_id, ci.quantity, ci.prescription_id,
+                pr.issued_at AS rx_issued_at, pr.expires_at AS rx_expires_at,
+                pr.prescriber_name AS rx_prescriber,
+                (pr.expires_at IS NOT NULL AND pr.expires_at < CURDATE()) AS rx_expired,
+                od.sphere AS rx_od_sphere, oi_eye.sphere AS rx_oi_sphere,
                 v.sku, v.variant_name, v.price, v.compare_at_price, v.active AS variant_active,
                 p.name AS product_name, p.slug, p.status AS product_status,
                 p.requires_prescription, p.product_type, b.name AS brand_name,
@@ -272,6 +311,9 @@ function loadCart(PDO $pdo, ?string $cartId): array
          JOIN product_variants v ON v.id = ci.variant_id
          JOIN products p ON p.id = v.product_id
          LEFT JOIN brands b ON b.id = p.brand_id
+         LEFT JOIN prescriptions pr ON pr.id = ci.prescription_id
+         LEFT JOIN prescription_eyes od ON od.prescription_id = pr.id AND od.eye = 'OD'
+         LEFT JOIN prescription_eyes oi_eye ON oi_eye.prescription_id = pr.id AND oi_eye.eye = 'OI'
          LEFT JOIN (
              SELECT variant_id, SUM(GREATEST(quantity - reserved_quantity, 0)) AS available
              FROM inventory GROUP BY variant_id
@@ -316,6 +358,19 @@ function loadCart(PDO $pdo, ?string $cartId): array
             $hasIssues = true;
         }
 
+        $prescription = null;
+        if ($row['prescription_id'] && $row['rx_issued_at']) {
+            $odFmt = $row['rx_od_sphere'] !== null ? sprintf('%+.2f', (float)$row['rx_od_sphere']) : '—';
+            $oiFmt = $row['rx_oi_sphere'] !== null ? sprintf('%+.2f', (float)$row['rx_oi_sphere']) : '—';
+            $prescription = [
+                'id' => $row['prescription_id'],
+                'issued_at' => $row['rx_issued_at'],
+                'expires_at' => $row['rx_expires_at'],
+                'is_expired' => (bool)$row['rx_expired'],
+                'label' => "{$row['rx_issued_at']} · " . ($row['rx_prescriber'] ?: 'Self-entered') . " (OD $odFmt / OI $oiFmt)"
+            ];
+        }
+
         $items[] = [
             'variant_id' => $row['variant_id'],
             'sku' => $row['sku'],
@@ -327,6 +382,7 @@ function loadCart(PDO $pdo, ?string $cartId): array
             'requires_prescription' => (bool)$row['requires_prescription'],
             'product_type' => $row['product_type'],
             'prescription_id' => $row['prescription_id'],
+            'prescription' => $prescription,
             'unit_price' => fromCents($unitCents),
             'compare_at_price' => $row['compare_at_price'] !== null ? (float)$row['compare_at_price'] : null,
             'quantity' => $quantity,

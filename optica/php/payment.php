@@ -26,6 +26,7 @@ header('Cache-Control: no-store');
 
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/checkout_lib.php';
+require_once __DIR__ . '/invoice_lib.php';
 
 const PAYMENT_MAX_FAILED_ATTEMPTS = 5;   // declined payments allowed per order
 
@@ -167,12 +168,23 @@ try {
 
     $pdo->commit();
 
+    $invoiceEmail = ['sent' => false, 'transport' => null, 'outbox_file' => null];
+    try {
+        $invoiceEmail = emailOrderInvoice($pdo, $userId, (int)$order['order_number']);
+    } catch (Throwable $mailErr) {
+        error_log('Invoice email after payment failed: ' . $mailErr->getMessage());
+    }
+
     respond([
         'success' => true,
         'order' => [
             'order_number' => (int)$order['order_number'],
             'status' => 'confirmed',
             'payment_reference' => $reference
+        ],
+        'invoice_email' => [
+            'sent' => (bool)($invoiceEmail['sent'] ?? false),
+            'transport' => $invoiceEmail['transport'] ?? null
         ]
     ]);
 

@@ -23,10 +23,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     let selected = product.variants.find(v => v.in_stock) || product.variants[0];
+    let customerPrescriptions = null; // null = guest/not loaded, array = logged-in user's prescriptions
+
+    if (product.requires_prescription) {
+        try {
+            const rxRes = await fetch('php/prescriptions.php', {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' }
+            });
+            if (rxRes.ok) {
+                const rxData = await rxRes.json();
+                if (rxData.success) {
+                    customerPrescriptions = (rxData.prescriptions || []).filter(p => !p.is_expired);
+                }
+            }
+        } catch (err) {
+            console.error('Prescription lookup error:', err);
+        }
+    }
 
     document.title = `${product.name} - Optica`;
     render();
     renderRelated();
+    loadReviews();
 
     // ---------- Rendering ----------
 
@@ -61,9 +81,28 @@ document.addEventListener('DOMContentLoaded', async () => {
                (${product.review_count} ${product.review_count === 1 ? 'review' : 'reviews'})</p>`
             : '';
 
-        const prescription = product.requires_prescription
-            ? '<p class="product-note">This product requires a valid prescription.</p>'
-            : '';
+        let prescription = '';
+        if (product.requires_prescription) {
+            if (Array.isArray(customerPrescriptions)) {
+                const options = customerPrescriptions.map(p =>
+                    `<option value="${Shop.escapeHtml(p.id)}">${Shop.escapeHtml(p.label)}</option>`
+                ).join('');
+                prescription = `
+                    <div class="product-note mb-3">
+                        <p class="fw-semibold mb-2">This product requires a valid prescription.</p>
+                        <label for="productPrescription" class="form-label small mb-1">Attach saved prescription</label>
+                        <select id="productPrescription" class="form-select form-select-sm mb-2">
+                            <option value="">Choose later in cart / checkout</option>
+                            ${options}
+                        </select>
+                        <a href="account.html?tab=prescriptions" class="small text-decoration-underline">
+                            ${customerPrescriptions.length ? 'Manage or add a prescription' : 'Add a prescription in My Account'}
+                        </a>
+                    </div>`;
+            } else {
+                prescription = '<p class="product-note">This product requires a valid prescription (you can attach it after logging in, in your cart or at checkout).</p>';
+            }
+        }
 
         const variants = product.variants.length > 1 ? `
             <fieldset class="mb-4">
@@ -191,7 +230,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         try {
-            await Cart.add(selected.id, quantity);
+            const rxEl = document.getElementById('productPrescription');
+            const prescriptionId = rxEl ? (rxEl.value || null) : null;
+            await Cart.add(selected.id, quantity, prescriptionId);
             setMessage('Added to your cart. ');
 
             const link = document.createElement('a');
@@ -208,5 +249,125 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         document.getElementById('relatedProducts').innerHTML = product.related.map(Shop.productCard).join('');
         document.getElementById('relatedSection').classList.remove('d-none');
+    }
+
+    async function loadReviews() {
+        const section = document.getElementById('reviewsSection');
+        if (!section) return;
+
+        try {
+            const res = await fetch('php/reviews.php?' + new URLSearchParams({ product_id: product.id }), {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success || !data.enabled) return;
+
+            renderReviews(data);
+        } catch (err) {
+            console.error('Reviews error:', err);
+        }
+    }
+
+    function renderReviews(data) {
+        const section = document.getElementById('reviewsSection');
+        if (!section) return;
+
+        const stars = count => '\u2605'.repeat(count) + '\u2606'.repeat(5 - count);
+        const listHtml = data.reviews.length
+            ? data.reviews.map(r => `
+                <article class="info-card mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                        <div>
+                            <span class="review-stars me-2" aria-label="${r.rating} out of 5 stars">${stars(r.rating)}</span>
+                            <strong>${Shop.escapeHtml(r.author)}</strong>
+                            ${r.verified_purchase ? '<span class="status-badge status-confirmed ms-2">Verified purchase</span>' : ''}
+                        </div>
+                        <span class="small text-muted">${Shop.escapeHtml(Shop.formatDate(r.created_on))}</span>
+                    </div>
+                    ${r.title ? `<h3 class="h6 mb-1">${Shop.escapeHtml(r.title)}</h3>` : ''}
+                    <p class="small mb-0">${Shop.escapeHtml(r.body)}</p>
+                </article>`).join('')
+            : '<p class="text-muted">No reviews yet. Be the first to review this product.</p>';
+
+        const my = data.my_review;
+        const formHtml = data.logged_in
+            ? `
+                <div class="info-card">
+                    <h3 class="h5 mb-3">${my ? 'Update your review' : 'Write a review'}</h3>
+                    <form id="reviewForm" novalidate>
+                        <div class="mb-3">
+                            <label for="reviewRating" class="form-label">Rating</label>
+                            <select id="reviewRating" class="form-select">
+                                ${[5, 4, 3, 2, 1].map(n =>
+                                    `<option value="${n}"${(my ? my.rating : 5) === n ? ' selected' : ''}>${n} ${n === 1 ? 'star' : 'stars'}</option>`
+                                ).join('')}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reviewTitle" class="form-label">Title <span class="text-muted">(optional)</span></label>
+                            <input type="text" id="reviewTitle" class="form-control" maxlength="120" value="${Shop.escapeHtml(my && my.title ? my.title : '')}">
+                        </div>
+                        <div class="mb-3">
+                            <label for="reviewBody" class="form-label">Your review</label>
+                            <textarea id="reviewBody" class="form-control" rows="3" maxlength="1500" required>${Shop.escapeHtml(my ? my.body : '')}</textarea>
+                        </div>
+                        <p id="reviewMessage" class="small mb-2" role="status"></p>
+                        <button type="submit" class="btn btn-coral">${my ? 'Update review' : 'Submit review'}</button>
+                    </form>
+                </div>`
+            : `
+                <div class="info-card">
+                    <h3 class="h5 mb-2">Write a review</h3>
+                    <p class="small text-muted mb-3">Please log in to share your experience with this product.</p>
+                    <a href="login.html" class="btn btn-navy btn-sm">Log in</a>
+                </div>`;
+
+        section.innerHTML = `
+            <h2 class="section-title">Customer reviews ${data.review_count ? `(${data.review_count} &middot; \u2605 ${data.rating_avg.toFixed(1)})` : ''}</h2>
+            <div class="row g-4">
+                <div class="col-lg-7">${listHtml}</div>
+                <div class="col-lg-5">${formHtml}</div>
+            </div>`;
+        section.classList.remove('d-none');
+
+        const form = document.getElementById('reviewForm');
+        if (form) {
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                const msg = document.getElementById('reviewMessage');
+                msg.textContent = '';
+                msg.className = 'small mb-2';
+
+                try {
+                    const res = await fetch('php/reviews.php', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'save',
+                            product_id: product.id,
+                            rating: Number(document.getElementById('reviewRating').value),
+                            title: document.getElementById('reviewTitle').value.trim(),
+                            body: document.getElementById('reviewBody').value.trim()
+                        })
+                    });
+                    const updated = await res.json();
+                    if (!res.ok || !updated.success) {
+                        throw new Error(updated.message || 'Could not submit review.');
+                    }
+                    renderReviews(updated);
+                    const updatedMsg = document.getElementById('reviewMessage');
+                    if (updatedMsg) {
+                        updatedMsg.textContent = updated.message;
+                        updatedMsg.className = 'small mb-2 text-success';
+                    }
+                } catch (err) {
+                    msg.textContent = err.message;
+                    msg.className = 'small mb-2 text-danger';
+                }
+            });
+        }
     }
 });

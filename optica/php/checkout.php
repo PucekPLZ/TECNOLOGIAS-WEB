@@ -125,6 +125,29 @@ try {
         }
         unset($store);
 
+        $rxQuery = $pdo->prepare(
+            "SELECT p.id, p.issued_at, p.expires_at, p.prescriber_name,
+                    od.sphere AS od_sphere, oi_eye.sphere AS oi_sphere
+             FROM prescriptions p
+             LEFT JOIN prescription_eyes od ON od.prescription_id = p.id AND od.eye = 'OD'
+             LEFT JOIN prescription_eyes oi_eye ON oi_eye.prescription_id = p.id AND oi_eye.eye = 'OI'
+             WHERE p.customer_id = ?
+               AND (p.expires_at IS NULL OR p.expires_at >= CURDATE())
+             ORDER BY p.issued_at DESC, p.created_at DESC"
+        );
+        $rxQuery->execute([$user['id']]);
+        $prescriptions = array_map(static function (array $r): array {
+            $od = $r['od_sphere'] !== null ? sprintf('%+.2f', (float)$r['od_sphere']) : '—';
+            $oi = $r['oi_sphere'] !== null ? sprintf('%+.2f', (float)$r['oi_sphere']) : '—';
+            $source = $r['prescriber_name'] ?: 'Self-entered';
+            return [
+                'id' => $r['id'],
+                'issued_at' => $r['issued_at'],
+                'expires_at' => $r['expires_at'],
+                'label' => "{$r['issued_at']} · $source (OD $od / OI $oi)"
+            ];
+        }, $rxQuery->fetchAll());
+
         respond([
             'success' => true,
             'user' => [
@@ -133,6 +156,7 @@ try {
             ],
             'cart' => $cart,
             'addresses' => $addressQuery->fetchAll(),
+            'prescriptions' => $prescriptions,
             'stores' => $stores,
             'shipping_methods' => $methods,
             'countries' => SHIPPING_COUNTRIES,
@@ -297,6 +321,25 @@ try {
 
     // ----- Lines (prepared first because the VAT depends on them), with the coupon discount shared out between them
     $items = $cart['items'];
+    $rxOverrides = is_array($input['prescriptions'] ?? null) ? $input['prescriptions'] : [];
+
+    foreach ($items as &$item) {
+        $chosenRx = array_key_exists($item['variant_id'], $rxOverrides)
+            ? $rxOverrides[$item['variant_id']]
+            : $item['prescription_id'];
+
+        $validatedRx = validateCustomerPrescription($pdo, $user['id'], $chosenRx);
+
+        if ($item['requires_prescription'] && !$validatedRx) {
+            throw new CartException(
+                "Please select a valid prescription for {$item['product_name']} before placing your order.",
+                422
+            );
+        }
+
+        $item['prescription_id'] = $validatedRx;
+    }
+    unset($item);
 
     usort($items, static function ($a, $b) {
         return strcmp($a['variant_id'], $b['variant_id']);   // fixed lock order

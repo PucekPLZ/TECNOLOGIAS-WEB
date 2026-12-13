@@ -51,8 +51,10 @@ try {
         $query = $pdo->prepare(
             "SELECT o.order_number, o.status, o.grand_total, o.delivery_method,
                     DATE_FORMAT(o.placed_at, '%Y-%m-%d') AS placed_on,
-                    (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count
+                    (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS item_count,
+                    sh.status AS shipment_status, sh.tracking_number, sh.carrier
              FROM orders o
+             LEFT JOIN shipments sh ON sh.order_id = o.id
              WHERE o.customer_id = ?
              ORDER BY o.placed_at DESC
              LIMIT 100"
@@ -66,7 +68,10 @@ try {
                 'grand_total' => (float)$o['grand_total'],
                 'delivery_method' => SHIPPING_METHODS[$o['delivery_method']]['name'] ?? $o['delivery_method'],
                 'placed_on' => $o['placed_on'],
-                'item_count' => (int)$o['item_count']
+                'item_count' => (int)$o['item_count'],
+                'shipment_status' => $o['shipment_status'],
+                'tracking_number' => $o['tracking_number'],
+                'carrier' => $o['carrier']
             ];
         }, $query->fetchAll());
 
@@ -108,7 +113,9 @@ try {
 
         $itemsQuery = $pdo->prepare(
             "SELECT oi.product_name, oi.sku, oi.variant_description, oi.quantity,
-                    oi.unit_price, oi.discount_total, oi.line_total,
+                    oi.unit_price, oi.discount_total, oi.line_total, oi.prescription_id,
+                    pr.issued_at AS rx_issued_at, pr.prescriber_name AS rx_prescriber,
+                    od.sphere AS rx_od_sphere, oi_eye.sphere AS rx_oi_sphere,
                     COALESCE(
                         (SELECT im.image_url FROM product_images im
                           WHERE im.variant_id = oi.variant_id ORDER BY im.sort_order ASC LIMIT 1),
@@ -118,6 +125,9 @@ try {
                           ORDER BY im.is_primary DESC, im.sort_order ASC LIMIT 1)
                     ) AS image
              FROM order_items oi
+             LEFT JOIN prescriptions pr ON pr.id = oi.prescription_id
+             LEFT JOIN prescription_eyes od ON od.prescription_id = pr.id AND od.eye = 'OD'
+             LEFT JOIN prescription_eyes oi_eye ON oi_eye.prescription_id = pr.id AND oi_eye.eye = 'OI'
              WHERE oi.order_id = ?
              ORDER BY oi.product_name ASC, oi.sku ASC"
         );
@@ -136,7 +146,10 @@ try {
         $payment = $paymentQuery->fetch() ?: null;
 
         $shipmentQuery = $pdo->prepare(
-            "SELECT carrier, status, tracking_number FROM shipments WHERE order_id = ? LIMIT 1"
+            "SELECT carrier, status, tracking_number,
+                    DATE_FORMAT(shipped_at, '%Y-%m-%d %H:%i') AS shipped_at,
+                    DATE_FORMAT(delivered_at, '%Y-%m-%d %H:%i') AS delivered_at
+             FROM shipments WHERE order_id = ? LIMIT 1"
         );
         $shipmentQuery->execute([$order['id']]);
 
@@ -188,6 +201,13 @@ try {
                     'demo_mode' => PAYMENT_DEMO_MODE
                 ],
                 'items' => array_map(static function (array $i): array {
+                    $rxLabel = null;
+                    if ($i['prescription_id'] && $i['rx_issued_at']) {
+                        $od = $i['rx_od_sphere'] !== null ? sprintf('%+.2f', (float)$i['rx_od_sphere']) : '—';
+                        $oi = $i['rx_oi_sphere'] !== null ? sprintf('%+.2f', (float)$i['rx_oi_sphere']) : '—';
+                        $rxLabel = "{$i['rx_issued_at']} · " . ($i['rx_prescriber'] ?: 'Self-entered') . " (OD $od / OI $oi)";
+                    }
+
                     return [
                         'product_name' => $i['product_name'],
                         'sku' => $i['sku'],
@@ -196,7 +216,8 @@ try {
                         'unit_price' => (float)$i['unit_price'],
                         'discount' => (float)$i['discount_total'],
                         'line_total' => (float)$i['line_total'],
-                        'image' => $i['image']
+                        'image' => $i['image'],
+                        'prescription_label' => $rxLabel
                     ];
                 }, $itemsQuery->fetchAll()),
                 'history' => $historyQuery->fetchAll()

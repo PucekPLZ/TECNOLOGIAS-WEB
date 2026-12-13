@@ -78,8 +78,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const shipment = delivery.shipment;
-        const tracking = shipment && shipment.tracking_number
-            ? `<p class="small mb-0">Tracking number: ${esc(shipment.tracking_number)}</p>` : '';
+        let tracking = '';
+        if (shipment) {
+            const parts = [];
+            if (shipment.carrier) parts.push(`Carrier: <strong>${esc(shipment.carrier)}</strong>`);
+            if (shipment.status) parts.push(`Shipment status: <strong>${esc(Shop.orderStatusLabel(shipment.status, false))}</strong>`);
+            if (shipment.tracking_number) parts.push(`Tracking number: <code>${esc(shipment.tracking_number)}</code>`);
+            if (shipment.shipped_at) parts.push(`Shipped: ${esc(Shop.formatDate(shipment.shipped_at))}`);
+            if (shipment.delivered_at) parts.push(`Delivered: ${esc(Shop.formatDate(shipment.delivered_at))}`);
+            if (parts.length) {
+                tracking = `<div class="small mt-2 pt-2 border-top">${parts.join('<br>')}</div>`;
+            }
+        }
 
         return `
             <p class="fw-semibold mb-1">${esc(delivery.name)}</p>
@@ -87,12 +97,53 @@ document.addEventListener('DOMContentLoaded', async () => {
             ${tracking}`;
     }
 
+    function trackingProgressHtml(order) {
+        if (order.status === 'cancelled' || order.status === 'refunded') {
+            return `
+                <div class="info-card mb-4">
+                    <h2 class="h6 mb-1">Order &amp; shipment tracking</h2>
+                    <p class="small text-danger mb-0">This order was ${esc(order.status)}.</p>
+                </div>`;
+        }
+
+        const steps = order.delivery.is_pickup
+            ? [
+                ['pending', 'Order placed'],
+                ['confirmed', 'Paid & confirmed'],
+                ['processing', 'Preparing'],
+                ['ready', 'Ready for pickup'],
+                ['delivered', 'Collected']
+            ]
+            : [
+                ['pending', 'Order placed'],
+                ['confirmed', 'Paid & confirmed'],
+                ['processing', 'Preparing'],
+                ['shipped', 'Shipped'],
+                ['delivered', 'Delivered']
+            ];
+
+        const orderMap = { pending: 0, confirmed: 1, processing: 2, ready: 3, shipped: 3, delivered: 4 };
+        const currentIdx = orderMap[order.status] ?? 0;
+
+        return `
+            <div class="info-card mb-4">
+                <h2 class="h6 mb-3">Order &amp; shipment tracking</h2>
+                <ol class="tracking-steps">
+                    ${steps.map(([, title], idx) => `
+                        <li class="tracking-step${idx < currentIdx ? ' is-done' : (idx === currentIdx ? ' is-current' : '')}">
+                            <span class="tracking-dot" aria-hidden="true"></span>
+                            <span class="tracking-label">${esc(title)}</span>
+                        </li>`).join('')}
+                </ol>
+            </div>`;
+    }
+
     function render(order) {
         const label = Shop.orderStatusLabel(order.status, order.awaiting_payment);
 
         const banner = justPaid ? `
             <div class="product-note mb-4" role="status">
-                Payment received. Thank you! Your order is confirmed.
+                Payment received. Thank you! Your order is confirmed and your PDF invoice has been generated.
             </div>` : justPlaced ? `
             <div class="product-note mb-4" role="status">
                 Thank you! We have received your order.
@@ -124,6 +175,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="order-line-info">
                     <p class="mb-0 fw-semibold">${esc(item.product_name)}</p>
                     ${item.variant ? `<p class="mb-0 small text-muted">${esc(item.variant)}</p>` : ''}
+                    ${item.prescription_label ? `<p class="mb-0 small text-muted">Rx: ${esc(item.prescription_label)}</p>` : ''}
                     <p class="mb-0 small text-muted">${item.quantity} &times; ${Shop.formatPrice(item.unit_price)}</p>
                 </div>
                 <div class="text-end">
@@ -147,6 +199,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
             <p class="text-muted">Placed on ${esc(Shop.formatDate(order.placed_at))}</p>
 
+            ${trackingProgressHtml(order)}
             ${payment}
 
             <div class="row g-4">
@@ -194,9 +247,42 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
 
             <div class="d-flex flex-wrap gap-2 mt-5">
-                <a href="orders.html" class="btn btn-navy">All my orders</a>
+                <a href="php/invoice.php?number=${order.order_number}" target="_blank" rel="noopener" class="btn btn-coral">Download invoice (PDF)</a>
+                <button type="button" id="emailInvoiceBtn" class="btn btn-navy">Email invoice (PDF)</button>
+                <a href="orders.html" class="btn btn-light-green">All my orders</a>
                 <a href="catalog.html" class="btn btn-light-green">Keep shopping</a>
-            </div>`;
+            </div>
+            <p id="invoiceEmailMessage" class="small mt-2 mb-0" role="status"></p>`;
+
+        document.getElementById('emailInvoiceBtn')?.addEventListener('click', async () => {
+            const btn = document.getElementById('emailInvoiceBtn');
+            const msg = document.getElementById('invoiceEmailMessage');
+            btn.disabled = true;
+            btn.textContent = 'Sending\u2026';
+            msg.textContent = '';
+            msg.className = 'small mt-2 mb-0';
+
+            try {
+                const res = await fetch('php/invoice.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ action: 'email_invoice', order_number: order.order_number })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Could not send invoice.');
+                }
+                msg.textContent = data.message;
+                msg.className = 'small mt-2 mb-0 text-success';
+            } catch (err) {
+                msg.textContent = err.message;
+                msg.className = 'small mt-2 mb-0 text-danger';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Email invoice (PDF)';
+            }
+        });
     }
     // ---------- Payment (demo provider: nothing real is charged) ----------
 

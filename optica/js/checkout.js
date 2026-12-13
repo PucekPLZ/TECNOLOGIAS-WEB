@@ -216,6 +216,46 @@ document.addEventListener('DOMContentLoaded', async () => {
             </fieldset>`;
     }
 
+    function prescriptionStep() {
+        const rxItems = data.cart.items.filter(item => item.requires_prescription);
+        if (!rxItems.length) return '';
+
+        const validRx = data.prescriptions || [];
+        if (!validRx.length) {
+            return `
+                <fieldset class="checkout-step" id="prescriptionStep">
+                    <legend>Prescriptions</legend>
+                    <div class="product-note">
+                        <p class="mb-2">One or more items in your order require a valid prescription, and you don&rsquo;t have an active prescription saved yet.</p>
+                        <a href="account.html?tab=prescriptions" class="btn btn-sm btn-navy">Add prescription in My Account</a>
+                    </div>
+                </fieldset>`;
+        }
+
+        const rows = rxItems.map(item => {
+            const opts = validRx.map(p =>
+                `<option value="${esc(p.id)}"${item.prescription_id === p.id ? ' selected' : ''}>${esc(p.label)}</option>`
+            ).join('');
+            return `
+                <div class="mb-3">
+                    <label for="checkoutRx-${esc(item.variant_id)}" class="form-label fw-semibold">
+                        ${esc(item.product_name)}${item.variant_name && item.variant_name !== 'Default' ? ' (' + esc(item.variant_name) + ')' : ''}
+                    </label>
+                    <select class="form-select" id="checkoutRx-${esc(item.variant_id)}" data-rx-variant="${esc(item.variant_id)}">
+                        <option value="">Select a saved prescription&hellip;</option>
+                        ${opts}
+                    </select>
+                </div>`;
+        }).join('');
+
+        return `
+            <fieldset class="checkout-step" id="prescriptionStep">
+                <legend>Prescriptions</legend>
+                ${rows}
+                <a href="account.html?tab=prescriptions" class="small text-decoration-underline">Add or manage prescriptions</a>
+            </fieldset>`;
+    }
+
     function render() {
         root.innerHTML = `
             <div class="row g-4">
@@ -229,6 +269,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                         ${addressStep()}
                         ${pickupStep()}
+                        ${prescriptionStep()}
 
                         <div class="checkout-step">
                             <label for="orderNote" class="checkout-legend">
@@ -396,6 +437,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                 setMessage('Please choose a pickup store.', document.getElementById('pickupStore'));
                 return;
             }
+        }
+
+        const rxItems = data.cart.items.filter(item => item.requires_prescription);
+        if (rxItems.length) {
+            const prescriptions = {};
+            for (const item of rxItems) {
+                const sel = document.getElementById(`checkoutRx-${item.variant_id}`);
+                const rxId = sel ? sel.value : item.prescription_id;
+                if (!rxId) {
+                    setMessage(
+                        `Please select a valid prescription for ${item.product_name}.`,
+                        sel || null
+                    );
+                    return;
+                }
+                prescriptions[item.variant_id] = rxId;
+            }
+            payload.prescriptions = prescriptions;
         }
 
         const button = document.getElementById('placeOrder');
