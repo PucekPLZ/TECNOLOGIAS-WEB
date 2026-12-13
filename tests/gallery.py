@@ -2,9 +2,9 @@
 import base64
 from pathlib import Path
 out=Path('evidence')
-pages={'visitor':'Storefront','contact':'Contact form feedback','buyer-bookings':'Appointment confirmation',
+pages={'visitor':'Storefront','catalog':'Catalog','product':'Product details','cart':'Basket','checkout':'Checkout','contact':'Contact form feedback','buyer-bookings':'Appointment confirmation',
        'prescriptions':'Prescription details','buyer-order':'Order tracking','dashboard':'Administrator dashboard',
-       'calendar':'Booking calendar','inventory':'Inventory','products':'Product management'}
+       'calendar':'Booking calendar','inventory':'Inventory','products':'Product management','orders':'Order history','about':'About us','brands':'Brands','locations':'Stores','login':'Sign in','register':'Registration','forgot-password':'Account help'}
 html="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Optica · Client walkthrough</title>
 <style>body{margin:0;background:#f6f7f3;color:#102f3a;font:16px/1.5 system-ui}header{background:#102f3a;color:white;padding:2rem 5%}

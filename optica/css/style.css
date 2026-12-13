@@ -820,3 +820,4 @@ a {
 @media (max-width:575.98px) {
     .container .row.g-5,.container .row.gx-5 { --bs-gutter-x:1.5rem }
 }
+.text-success { color:#176747!important }

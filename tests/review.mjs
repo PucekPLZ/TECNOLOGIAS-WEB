@@ -51,7 +51,20 @@ try {
     assert.equal((await guest.request.get('php/'+api+'orders')).status(),403);
     const date=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
     const booking={action:'book',service:'eye_exam',date,time:'11:00',store_id:1,contact_name:'Demo Guest',contact_email:'guest@example.test'};
-    assert.equal((await call(guest,'appointments.php',booking)).appointment.status,'requested');
+    await visit(guest,'appointments.html','#aptDate');
+    if (await guest.inputValue("#aptStore") !== "1") {
+        const switched=guest.waitForResponse(r=>r.url().includes("action=slots") && r.url().includes("store_id=1"));
+        await guest.selectOption("#aptStore","1");
+        await switched;
+    }
+    const slots=guest.waitForResponse(r=>r.url().includes('action=slots') && r.url().includes(date));
+    await guest.fill('#aptDate',date);
+    await slots;
+    await guest.click('label[for="slot-11:00"]');
+    await guest.fill('#aptName',booking.contact_name);
+    await guest.fill('#aptEmail',booking.contact_email);
+    await guest.click('#aptSubmitBtn');
+    await guest.getByText('Booking request submitted',{exact:false}).first().waitFor();
     assert.equal((await guest.request.post('php/appointments.php',{data:booking})).status(),409);
     await login(buyer,'customer@optica.test','Customer123!');
     assert.equal((await buyer.request.get('php/'+api+'orders')).status(),403);
@@ -61,9 +74,13 @@ try {
     await capture(buyer,'cart');
     await visit(buyer,'checkout.html','#placeOrder');
     await capture(buyer,'checkout');
-    const placed=await call(buyer,'checkout.php',{action:'place_order',delivery_method:'standard',address_id:(await call(buyer,'checkout.php?action=init')).addresses[0].id});
-    const number=placed.order.order_number;
-    const payment=await call(buyer,'payment.php',{order_number:number,method:'card'});
+    await buyer.click('#placeOrder');
+    await buyer.waitForSelector('#payButton');
+    const number=Number(new URL(buyer.url()).searchParams.get('number'));
+    const paid=buyer.waitForResponse(r=>r.url().endsWith('/php/payment.php'));
+    await buyer.click('#payButton');
+    const payment=await (await paid).json();
+    await buyer.waitForSelector('#emailInvoiceBtn');
     assert.equal(payment.invoice_email.sent,true);
     const mail=await (await fetch('http://127.0.0.1:8025/api/v1/messages')).json();
     const raw=await (await fetch('http://127.0.0.1:8025/api/v1/message/'+mail.messages[0].ID+'/raw')).text();
@@ -108,6 +125,15 @@ try {
     await capture(guest,'contact');
     await visit(buyer,'account.html?tab=prescriptions','#rxForm');
     await capture(buyer,'prescriptions');
+    const rx={action:'save',issued_at:new Date().toISOString().slice(0,10),eyes:{OD:{sphere:-1.25},OI:{sphere:-1}}};
+    const saved=await call(buyer,'prescriptions.php',rx);
+    assert.ok(saved.prescription_id);
+    await call(buyer,'cart.php',{action:'add',variant_id:process.env.RX_VARIANT,quantity:1});
+    const delivery={action:'place_order',delivery_method:'standard',address_id:(await call(buyer,'checkout.php?action=init')).addresses[0].id};
+    assert.equal((await buyer.request.post('php/checkout.php',{data:delivery})).status(),422);
+    await call(buyer,'checkout.php',{...delivery,prescriptions:{[process.env.RX_VARIANT]:saved.prescription_id}});
+    assert.equal((await buyer.request.post('php/prescriptions.php',{data:{...rx,id:saved.prescription_id}})).status(),409);
+    console.log('PASS prescription required, purchase link and edit protection');
     await operations(admin,call,api);
     await visit(admin,'admin/dashboard.html?section=configuration','#workspace td');
     await admin.locator('#workspace button').first().click();
