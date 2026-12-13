@@ -1,3 +1,4 @@
+import {audit,operations} from './checks.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
@@ -36,6 +37,7 @@ async function capture(p,name) {
         const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         if(overflow>2) errors.push(name+' '+width+'px overflow '+overflow);
     }
+    await audit(p,name);
     console.log('Captured',name);
 }
 try {
@@ -91,5 +93,15 @@ try {
     await capture(buyer,'buyer-order');
     await visit(admin,'admin/dashboard.html?section=inventory','#workspace td');
     await capture(admin,'inventory');
+    await visit(admin,'admin/products.html','#productsTableBody tr');
+    await admin.waitForSelector('#productsTableBody button');
+    await capture(admin,'products');
+    await visit(guest,'contact.html','#contactForm');
+    await guest.click('#contactButton');
+    await guest.waitForSelector('.is-invalid');
+    await capture(guest,'contact');
+    await visit(buyer,'account.html?tab=prescriptions','#rxForm');
+    await capture(buyer,'prescriptions');
+    await operations(admin,call,api);
     assert.deepEqual(errors,[]);
 } finally { await browser.close(); }

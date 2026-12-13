@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         return `
             <li class="cart-line" data-variant="${Shop.escapeHtml(item.variant_id)}">
-                <a href="product.html?slug=${encodeURIComponent(item.slug)}" class="cart-line-media">${image}</a>
+                <a href="product.html?slug=${encodeURIComponent(item.slug)}" class="cart-line-media" aria-label="View ${name}">${image}</a>
 
                 <div class="cart-line-info">
                     ${brand}

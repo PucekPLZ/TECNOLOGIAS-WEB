@@ -38,6 +38,7 @@ $_SESSION['user_name'] = $fullName;
 http_response_code(200);
 echo json_encode([
     'authorized' => true,
+    'purchasing' => getenv('OPTICA_PURCHASING') === '1',
     'user' => [
         'name' => $fullName
     ]

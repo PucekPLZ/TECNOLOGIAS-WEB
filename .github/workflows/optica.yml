@@ -21,6 +21,7 @@ jobs:
         image: axllent/mailpit:v1.24
         ports: ['127.0.0.1:1025:1025','127.0.0.1:8025:8025']
     env:
+      OPTICA_PURCHASING: '1'
       OPTICA_DB_PASSWORD: isolated-demo
       MYSQL_PWD: isolated-demo
     steps:
@@ -29,14 +30,16 @@ jobs:
           persist-credentials: false
       - name: Validate code and prepare demo
         run: |
+          python3 tests/links.py
           find optica -name '*.php' -exec php -l {} \; | tee lint.log
           ! grep -q 'Errors parsing' lint.log
+          python3 tests/links.py
           find optica -name '*.js' -print0 | xargs -0 -n1 node --check
           for file in optica/database/{optica.sql,migrations/*.sql,seed.sql}; do
             mysql -h127.0.0.1 -uroot < "$file"
           done
           php tests/fixtures.php
-          npm install --no-save playwright@1.56.1
+          npm install --no-save playwright@1.56.1 axe-core@4.10.3
       - name: Three-profile walkthrough
         run: |
           php -S 127.0.0.1:8712 -t optica >php.log 2>&1 &

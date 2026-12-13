@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const sidebarHost = document.getElementById('admin-sidebar-container');
     const alertHost = document.getElementById('admin-alert');
 
+    let purchasing = false;
     // Verify administrator access before displaying the admin interface.
     try {
         const accessResponse = await fetch('../php/admin/check_access.php', {
@@ -17,6 +18,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        purchasing = accessData.purchasing;
         const name = accessData.user?.name || 'Administrator';
         document.querySelectorAll('[data-admin-name]').forEach(element => element.textContent = name);
         const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
@@ -34,6 +36,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const response = await fetch('sidebar.html');
         if (!response.ok) throw new Error('Sidebar could not be loaded.');
         sidebarHost.innerHTML = await response.text();
+        if (!purchasing) sidebarHost.querySelectorAll('[data-page="suppliers"], [data-page="purchases"]').forEach(a=>a.remove());
         const activeLink = [...sidebarHost.querySelectorAll("[data-page]")].find(a => a.dataset.page === page);
         if (activeLink) activeLink.classList.add('active');
 

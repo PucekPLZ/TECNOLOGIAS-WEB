@@ -137,6 +137,9 @@ try {
         }
         reply(['counts'=>$counts,'rows'=>sqlRun('SELECT order_number,placed_at,status,grand_total FROM orders ORDER BY placed_at DESC LIMIT 6')->fetchAll()]);
     }
+    if (in_array($name,['suppliers','purchases'],true) && getenv('OPTICA_PURCHASING')!=='1') {
+        problem('Purchasing is disabled for this shop.',404);
+    }
     $resource=resources()[$name]??null;
     if (!$resource) problem('Unknown section.',404);
     [$table,$create,$schema]=$resource;

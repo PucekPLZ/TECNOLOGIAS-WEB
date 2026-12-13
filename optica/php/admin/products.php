@@ -130,10 +130,10 @@ function validateProductInput(): array
     if (
         !is_numeric($price) ||
         !is_finite((float)$price) ||
-        (float)$price < 0
+        (float)$price < 0 || !preg_match('/^\d{1,8}(\.\d{1,2})?$/D', (string)$price)
     ) {
         throw new InvalidArgumentException(
-            'Please enter a valid price.'
+            'Enter a non-negative price with up to two decimal places.'
         );
     }
 

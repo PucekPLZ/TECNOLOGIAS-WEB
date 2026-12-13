@@ -61,7 +61,7 @@ function table(rows, edit=true) {
         }
         if (edit) {
             const b=button('Open',()=>editor(row));
-            b.setAttribute('aria-label','Open '+display(keys[0],row[keys[0]]));
+            b.setAttribute('aria-label','Open '+keys.slice(0,2).map(k=>display(k,row[k])).join(' '));
             tr.insertCell().append(b);
         }
     }
@@ -138,8 +138,13 @@ function editor(row) {
         const [type,max]=spec.replace(/^\?/,'').split(':');
         const wrapper=el('label',label(key)+(spec.startsWith('?')?' (optional)':''));
         let choices=data.options[key];
+        if(key==='role_id' && !row) choices=Object.fromEntries(Object.entries(choices).filter(([id])=>id!=='1'));
         if(type==='bool') choices={1:'Yes',0:'No'};
         if(type.includes('|')) choices=Object.fromEntries(type.split('|').map(v=>[v,label(v)]));
+        if(key==='status' && section==='appointments') {
+            const next={requested:['confirmed','cancelled'],confirmed:['completed','cancelled','no_show']};
+            choices=Object.fromEntries([row.status,...(next[row.status]||[])].map(v=>[v,label(v)]));
+        }
         if(key==='status' && section==='orders' && !locked) {
             const next={confirmed:'processing',processing:'ready',ready:row.delivery_method==='pickup'?'delivered':'shipped',shipped:'delivered'};
             choices={[row.status]:label(row.status),[next[row.status]]:label(next[row.status])};
