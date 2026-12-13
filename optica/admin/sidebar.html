@@ -1,20 +1,26 @@
-<aside class="admin-sidebar d-flex flex-column">
-    <a class="admin-brand" href="dashboard.html">OPTICA <span>ADMIN</span></a>
-
-    <div class="sidebar-label">MAIN MENU</div>
-    <nav class="nav flex-column admin-nav">
-        <a class="admin-nav-link" href="dashboard.html" data-page="dashboard"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
-        <div class="sidebar-label mt-4">STORE MANAGEMENT</div>
-        <a class="admin-nav-link" href="products.html" data-page="products"><i class="bi bi-eyeglasses"></i><span>Products</span></a>
-        <a class="admin-nav-link" href="#"><i class="bi bi-receipt"></i><span>Orders</span></a>
-        <a class="admin-nav-link" href="#"><i class="bi bi-calendar-check"></i><span>Appointments</span></a>
-        <a class="admin-nav-link" href="#"><i class="bi bi-people"></i><span>Customers</span></a>
-        <a class="admin-nav-link" href="#"><i class="bi bi-person-badge"></i><span>Employees</span></a>
-        <a class="admin-nav-link" href="#"><i class="bi bi-tags"></i><span>Promotions</span></a>
-        <div class="sidebar-label mt-4">SYSTEM</div>
-        <a class="admin-nav-link" href="#"><i class="bi bi-gear"></i><span>Configuration</span></a>    
-    </nav>
-    <div class="sidebar-footer mt-auto">
-        <a class="admin-nav-link" href="../index.html"><i class="bi bi-box-arrow-up-right"></i><span>View website</span></a>
-    </div>
-</aside>
+<aside class="admin-sidebar d-flex flex-column"><button class="mobile-menu-button" type="button">Close menu</button><a class="admin-brand" href="dashboard.html">OPTICA <span>ADMIN</span></a>
+<nav class="admin-nav" aria-label="Administration">
+<div class="sidebar-label">OVERVIEW</div>
+<a class="admin-nav-link" href="dashboard.html" data-page="dashboard"><i class="bi bi-grid" aria-hidden="true"></i>Dashboard</a>
+<a class="admin-nav-link" href="dashboard.html?section=orders" data-page="orders"><i class="bi bi-receipt" aria-hidden="true"></i>Orders &amp; shipping</a>
+<a class="admin-nav-link" href="dashboard.html?section=appointments" data-page="appointments"><i class="bi bi-calendar-check" aria-hidden="true"></i>Calendar</a>
+<a class="admin-nav-link" href="dashboard.html?section=messages" data-page="messages"><i class="bi bi-envelope" aria-hidden="true"></i>Messages</a>
+<a class="admin-nav-link" href="dashboard.html?section=reviews" data-page="reviews"><i class="bi bi-star" aria-hidden="true"></i>Reviews</a>
+<div class="sidebar-label">PEOPLE</div>
+<a class="admin-nav-link" href="dashboard.html?section=customers" data-page="customers"><i class="bi bi-people" aria-hidden="true"></i>Customers</a>
+<a class="admin-nav-link" href="dashboard.html?section=employees" data-page="employees"><i class="bi bi-person-badge" aria-hidden="true"></i>Employees</a>
+<a class="admin-nav-link" href="dashboard.html?section=roles" data-page="roles"><i class="bi bi-key" aria-hidden="true"></i>Roles</a>
+<div class="sidebar-label">CATALOG</div>
+<a class="admin-nav-link" href="products.html" data-page="products"><i class="bi bi-eyeglasses" aria-hidden="true"></i>Products</a>
+<a class="admin-nav-link" href="dashboard.html?section=categories" data-page="categories"><i class="bi bi-collection" aria-hidden="true"></i>Categories</a>
+<a class="admin-nav-link" href="dashboard.html?section=brands" data-page="brands"><i class="bi bi-bookmark" aria-hidden="true"></i>Brands</a>
+<a class="admin-nav-link" href="dashboard.html?section=promotions" data-page="promotions"><i class="bi bi-tags" aria-hidden="true"></i>Promotions</a>
+<a class="admin-nav-link" href="dashboard.html?section=coupons" data-page="coupons"><i class="bi bi-ticket" aria-hidden="true"></i>Coupons</a>
+<div class="sidebar-label">SUPPLY</div>
+<a class="admin-nav-link" href="dashboard.html?section=inventory" data-page="inventory"><i class="bi bi-boxes" aria-hidden="true"></i>Inventory</a>
+<a class="admin-nav-link" href="dashboard.html?section=suppliers" data-page="suppliers"><i class="bi bi-truck" aria-hidden="true"></i>Suppliers</a>
+<a class="admin-nav-link" href="dashboard.html?section=purchases" data-page="purchases"><i class="bi bi-bag" aria-hidden="true"></i>Purchase orders</a>
+<div class="sidebar-label">SYSTEM</div>
+<a class="admin-nav-link" href="dashboard.html?section=stores" data-page="stores"><i class="bi bi-shop" aria-hidden="true"></i>Stores</a>
+<a class="admin-nav-link" href="dashboard.html?section=configuration" data-page="configuration"><i class="bi bi-gear" aria-hidden="true"></i>Configuration</a>
+</nav><div class="sidebar-footer"><a class="admin-nav-link" href="../index.html">View website ↗</a></div></aside>

@@ -13,7 +13,7 @@
 |--------------------------------------------------------------------------
 */
 
-session_start();
+require_once __DIR__ . '/session.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -295,7 +295,7 @@ try {
         $closeDt = new DateTimeImmutable(sprintf('%s %02d:00:00', $dateStr, APPOINTMENT_CLOSE_HOUR));
         $endDt = $startDt->modify("+{$duration} minutes");
 
-        if ($startDt < $openDt || $endDt > $closeDt || $startDt < new DateTimeImmutable('+30 minutes')) {
+        if ((int)$startDt->format('i') % APPOINTMENT_SLOT_MINUTES !== 0 || $startDt < $openDt || $endDt > $closeDt || $startDt < new DateTimeImmutable('+30 minutes')) {
             throw new CartException('That time slot is no longer available. Please pick another time.');
         }
 

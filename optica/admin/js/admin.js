@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    const page = document.body.dataset.page || 'dashboard';
+    const page = document.body.dataset.page === 'products' ? 'products' : new URLSearchParams(location.search).get('section') || 'dashboard';
     const sidebarHost = document.getElementById('admin-sidebar-container');
     const alertHost = document.getElementById('admin-alert');
 
@@ -21,28 +21,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.querySelectorAll('[data-admin-name]').forEach(element => element.textContent = name);
         const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
         document.querySelectorAll('[data-admin-initials]').forEach(element => element.textContent = initials || 'A');
-        // Load dashboard statistics
-        if (page === 'dashboard') {
-            try {
-                const response = await fetch('../php/admin/dashboard_stats.php', {
-                    credentials: 'same-origin',
-                    headers: { 'Accept': 'application/json' }
-                });
-
-                const stats = await response.json();
-
-                if (!response.ok || !stats.success) {
-                    throw new Error('Dashboard statistics could not be loaded.');
-                }
-
-                document.getElementById('totalProducts').textContent =
-                    stats.total_products;
-
-            } catch (error) {
-                console.error('Dashboard statistics error:', error);
-                document.getElementById('totalProducts').textContent = '—';
-            }
-        }
     } catch (error) {
         console.error('Admin access check failed:', error);
         if (alertHost) {
@@ -56,25 +34,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         const response = await fetch('sidebar.html');
         if (!response.ok) throw new Error('Sidebar could not be loaded.');
         sidebarHost.innerHTML = await response.text();
-        const activeLink = sidebarHost.querySelector(`[data-page="${page}"]`);
+        const activeLink = [...sidebarHost.querySelectorAll("[data-page]")].find(a => a.dataset.page === page);
         if (activeLink) activeLink.classList.add('active');
 
-        sidebarHost.querySelectorAll('[data-placeholder]').forEach(link => {
-            link.addEventListener('click', event => {
-                event.preventDefault();
-                const label = link.dataset.placeholder;
-                if (alertHost) {
-                    alertHost.innerHTML = `<div class="alert alert-info admin-alert">${label} management will be implemented in a later project stage.</div>`;
-                }
-            });
-        });
     } catch (error) {
         console.error('Sidebar error:', error);
     }
 
     const menuButton = document.getElementById('adminMenuButton');
     if (menuButton) {
-        menuButton.addEventListener('click', () => sidebarHost.querySelector('.admin-sidebar')?.classList.toggle('open'));
+        const sidebar = sidebarHost.querySelector('.admin-sidebar');
+        const toggle = open => {
+            sidebar?.classList.toggle('open', open);
+            menuButton.setAttribute('aria-expanded', String(open));
+            if (open) sidebar?.querySelector('button')?.focus();
+            else menuButton.focus();
+        };
+        menuButton.addEventListener('click', () => toggle(!sidebar?.classList.contains('open')));
+        sidebar?.querySelector('button')?.addEventListener('click', () => toggle(false));
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && sidebar?.classList.contains('open')) toggle(false);
+        });
     }
 
     const logoutButton = document.getElementById('adminLogoutButton');

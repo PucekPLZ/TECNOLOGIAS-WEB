@@ -790,3 +790,28 @@ a {
     }
 }
 
+
+.site-notices,.cookie-panel { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:1rem; padding:1.2rem; background:#102f3a; color:white; font-size:.94rem }
+.site-notices a,.cookie-panel a { color:white; text-decoration:underline }
+.site-notices button,.cookie-panel button { border:1px solid #b0e1cd; padding:.55rem .9rem; color:#102f3a; background:#dcf4ea; border-radius:.4rem }
+.cookie-panel { background:#174c49; text-align:left }
+.cookie-panel p { margin:0; max-width:56ch }
+.cookie-panel[hidden] { display:none }
+.skip-content { position:fixed; z-index:2000; top:-100px; left:1rem; background:white; padding:12px }
+.skip-content:focus { top:0 }
+:focus-visible { outline:3px solid #176abe; outline-offset:3px }
+.legal { width:min(92%,760px); margin:3rem auto; line-height:1.7 }
+.legal h2 { margin-top:2rem }
+.legal a { text-decoration:underline; color:#17654d }
+@media(max-width:1199px) { #mainNavbar .nav-link { white-space:normal } }
+@media(max-width:600px) {
+    .tracking-steps { grid-template-columns:1fr; text-align:left }
+    .tracking-step { display:flex; gap:.75rem; align-items:center; text-align:left }
+    .tracking-step::before,.tracking-step::after { display:none }
+    main, .info-card, .checkout-step { min-width:0; overflow-wrap:anywhere }
+    input, select, textarea { max-width:100% }
+    .site-notices,.cookie-panel { gap:.7rem; justify-content:flex-start }
+}
+@media(prefers-reduced-motion:reduce) {
+    *,*::before,*::after { scroll-behavior:auto!important; transition-duration:0s!important; animation-duration:0s!important }
+}

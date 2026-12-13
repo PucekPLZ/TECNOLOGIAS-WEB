@@ -1,0 +1,95 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
+mkdirSync('evidence',{recursive:true});
+const browser=await chromium.launch();
+const baseURL='http://127.0.0.1:8712/';
+const errors=[];
+async function profile() {
+    const p=await browser.newPage({baseURL});
+    p.on('pageerror',e=>errors.push(e.message));
+    p.setDefaultTimeout(10000);
+    return p;
+}
+async function call(p,path,data,headers={}) {
+    const req=p.request;
+    const r=data?await req.post('php/'+path,{data,headers}):await req.get('php/'+path);
+    const body=await r.text();
+    assert.ok(r.ok(),path+' '+body.slice(0,250));
+    return JSON.parse(body);
+}
+async function visit(p,path,selector) {
+    await p.goto(path);
+    await p.locator(selector).first().waitFor();
+}
+async function login(p,email,password) {
+    await visit(p,'login.html','#email');
+    await p.fill('#email',email);
+    await p.fill('#password',password);
+    await p.click('button[type=submit]');
+    await p.waitForURL(/(index|dashboard)\.html$/);
+}
+async function capture(p,name) {
+    for(const width of [390,768,1440]) {
+        await p.setViewportSize({width,height:900});
+        await p.screenshot({path:'evidence/'+name+'-'+width+'.png',fullPage:true});
+        const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+        if(overflow>2) errors.push(name+' '+width+'px overflow '+overflow);
+    }
+    console.log('Captured',name);
+}
+try {
+    const guest=await profile(),buyer=await profile(),admin=await profile();
+    const api='admin/operations.php?section=';
+    await visit(guest,'index.html','#categoryTiles a');
+    await guest.getByText('Session only',{exact:true}).click();
+    await capture(guest,'visitor');
+    assert.equal((await guest.request.get('php/'+api+'orders')).status(),403);
+    const date=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+    const booking={action:'book',service:'eye_exam',date,time:'11:00',store_id:1,contact_name:'Demo Guest',contact_email:'guest@example.test'};
+    assert.equal((await call(guest,'appointments.php',booking)).appointment.status,'requested');
+    assert.equal((await guest.request.post('php/appointments.php',{data:booking})).status(),409);
+    await login(buyer,'customer@optica.test','Customer123!');
+    assert.equal((await buyer.request.get('php/'+api+'orders')).status(),403);
+    await call(buyer,'appointments.php',{...booking,time:'12:00'});
+    await call(buyer,'cart.php',{action:'add',variant_id:process.env.VARIANT,quantity:1});
+    const placed=await call(buyer,'checkout.php',{action:'place_order',delivery_method:'standard',address_id:(await call(buyer,'checkout.php?action=init')).addresses[0].id});
+    const number=placed.order.order_number;
+    const payment=await call(buyer,'payment.php',{order_number:number,method:'card'});
+    assert.equal(payment.invoice_email.sent,true);
+    const mail=await (await fetch('http://127.0.0.1:8025/api/v1/messages')).json();
+    const raw=await (await fetch('http://127.0.0.1:8025/api/v1/message/'+mail.messages[0].ID+'/raw')).text();
+    assert.match(raw,/application\/pdf/i);
+    assert.match(raw,/JVBER/);
+    console.log('Booking, duplicate rejection, payment, invoice PDF and mail passed');
+    await login(admin,'admin@example.test',process.env.DEMO_PASS);
+    await admin.waitForSelector('.metrics a');
+    await capture(admin,'dashboard');
+    const sections=await admin.locator('a[data-page]').evaluateAll(nodes=>nodes.map(n=>n.dataset.page));
+    assert.ok(sections.length>=16);
+    for(const section of sections.filter(s=>s!=='products')) {
+        await call(admin,api+section);
+    }
+    assert.equal((await admin.request.post('php/'+api+'orders',{data:{}})).status(),403);
+    async function update(section,choose,fields) {
+        const {rows,token}=await call(admin,api+section);
+        const row=rows.find(choose);
+        assert.ok(row);
+        await call(admin,api+section,{...row,_status:row.status,...fields},{'X-CSRF-Token':token});
+    }
+    await visit(admin,'admin/dashboard.html?section=appointments','.dates .day');
+    await capture(admin,'calendar');
+    await update('appointments',r=>r.starts_at.includes('12:00'),{status:'confirmed'});
+    await visit(buyer,'appointments.html','#appointmentForm');
+    await buyer.getByText('Confirmed',{exact:true}).first().waitFor();
+    await capture(buyer,'buyer-bookings');
+    for(const status of ['processing','ready','shipped','delivered']) {
+        await update('orders',r=>Number(r.order_number)===number,{status,carrier:'Demo carrier',tracking_number:'DEMO-123'});
+    }
+    await visit(buyer,'order-confirmation.html?number='+number,'#emailInvoiceBtn');
+    await buyer.getByText('DEMO-123',{exact:false}).first().waitFor();
+    await capture(buyer,'buyer-order');
+    await visit(admin,'admin/dashboard.html?section=inventory','#workspace td');
+    await capture(admin,'inventory');
+    assert.deepEqual(errors,[]);
+} finally { await browser.close(); }

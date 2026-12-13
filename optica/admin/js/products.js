@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const response = await fetch(`../php/admin/products.php?${params}`, {
                 credentials: 'same-origin',
-                headers: { 'Accept': 'application/json' }
+                headers: { 'Accept': 'application/json', 'X-Optica-Request': 'products' }
             });
 
             const result = await response.json();
@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const response = await fetch('../php/admin/products.php?action=options', {
             credentials: 'same-origin',
-            headers: { 'Accept': 'application/json' }
+            headers: { 'Accept': 'application/json', 'X-Optica-Request': 'products' }
         });
 
         const result = await response.json();
@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `../php/admin/products.php?action=single&id=${encodeURIComponent(productId)}`,
                 {
                     credentials: 'same-origin',
-                    headers: { 'Accept': 'application/json' }
+                    headers: { 'Accept': 'application/json', 'X-Optica-Request': 'products' }
                 }
             );
 
@@ -211,7 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch('../php/admin/products.php', {
                 method: 'POST',
                 credentials: 'same-origin',
-                headers: { 'Accept': 'application/json' },
+                headers: { 'Accept': 'application/json', 'X-Optica-Request': 'products' },
                 body: formData
             });
 
@@ -266,7 +266,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch('../php/admin/products.php', {
                 method: 'POST',
                 credentials: 'same-origin',
-                headers: { 'Accept': 'application/json' },
+                headers: { 'Accept': 'application/json', 'X-Optica-Request': 'products' },
                 body: formData
             });
 

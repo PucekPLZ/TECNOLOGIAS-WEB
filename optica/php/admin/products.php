@@ -1,7 +1,7 @@
 
 <?php
 
-session_start();
+require_once __DIR__ . '/../session.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -311,6 +311,10 @@ try {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
+        if (($_SERVER['HTTP_X_OPTICA_REQUEST'] ?? '') !== 'products') {
+            http_response_code(403);
+            exit(json_encode(['success'=>false,'message'=>'Reload the products page before saving.']));
+        }
         $action = $_POST['action'] ?? 'create';
 
         /*
