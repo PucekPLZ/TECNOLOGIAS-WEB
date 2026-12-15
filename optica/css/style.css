@@ -29,6 +29,16 @@ a {
 .navbar-brand {
     color: #102F3A;
     letter-spacing: 1px;
+    background-color: #DDF2EC;
+    border-radius: 10px;
+    padding: 10px 16px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.navbar-brand:hover,
+.navbar-brand:focus {
+    background-color: #102F3A;
+    color: #FFFFFF;
 }
 
 .nav-link {
