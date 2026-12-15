@@ -7,7 +7,7 @@ const titles = {appointments:'Appointment calendar',orders:'Orders & shipping',p
 const hints = {
     dashboard:'Open any metric to review the records behind it.',
     purchases:'Order one SKU at a time. Receiving a purchase adds the units to stock once.',
-    roles:'Edit role labels here. Assign roles under Customers or Employees. Only administrators can access this panel.',
+    roles:'Edit role labels here. Assign roles under Customers or Employees. Opticians manage visits and prescriptions. Staff manage orders, stock and messages.',
     employees:'Use a unique initial password and ask the employee to change it in My Account.',
     configuration:'Local opening and closing hours (0–23), booking window in days and automatic review approval.',
     inventory:'Quantity includes reserved units. Each adjustment is recorded.',
@@ -127,6 +127,11 @@ function editor(row) {
     byId('failure').textContent='';
     byId('editTitle').textContent=(row?'Review ':'Add · ')+byId('heading').textContent;
     const schema={...data.fields};
+    if (section==='appointments' && ['requested','confirmed'].includes(row.status)) {
+        const move=el('a','Reschedule appointment','btn btn-outline-secondary');
+        move.href='../appointments.html?panel=1&move='+encodeURIComponent(row.id);
+        details.append(move);
+    }
     if (!row && section==='employees') schema.password='password:72';
     for (const [key,val] of Object.entries(row||{})) {
         if (key!=='id' && !(key in schema) && val!=null) details.append(el('p',label(key)+' · '+display(key,val)));
@@ -199,7 +204,11 @@ async function load() {
         document.title=byId('heading').textContent+' | Optica Admin';
         document.querySelector('.topbar-title').textContent='Optica';
         byId('hint').textContent=hints[section]||'Search records and open a row to edit it.';
-        byId('create').hidden=!data.create;
+        byId('create').hidden=!data.create && section!=='appointments';
+        if (section==='appointments') {
+            byId('create').textContent='New appointment';
+            byId('create').onclick=()=>location.assign('../appointments.html?panel=1');
+        }
         if(data.fields && !byId('tools').children.length) {
             const input=el('input'); input.type='search';input.placeholder='Search records';
             input.setAttribute('aria-label','Search records');

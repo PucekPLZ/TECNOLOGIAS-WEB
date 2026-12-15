@@ -216,7 +216,12 @@ if ($action === 'login') {
         sendResponse(
             true,
             'Login successful.',
-            $user['role_code'] === 'admin' ? 'admin/dashboard.html' : 'index.html'
+            match ($user['role_code']) {
+                'admin' => 'admin/dashboard.html',
+                'optician' => 'admin/dashboard.html?section=appointments',
+                'staff' => 'admin/dashboard.html?section=orders',
+                default => 'index.html'
+            }
         );
 
     } catch (Throwable $e) {

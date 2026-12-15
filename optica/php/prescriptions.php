@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/panel.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -207,6 +208,20 @@ try {
     }
 
     $action = $input['action'] ?? '';
+    $actor = $userId;
+    $clinical = array_key_exists('patient_email', $input);
+    if ($clinical) {
+        requirePanelAction($pdo, 'prescriptions', $input);
+        $userId = customerByEmail($pdo, (string)$input['patient_email']);
+        if (!$userId) throw new CartException('No active customer with this email.', 404);
+        if ($action === 'lookup') {
+            respond(['success'=>true, 'patient_id'=>$userId,
+                'prescriptions'=>loadCustomerPrescriptions($pdo,$userId)]);
+        }
+        if (($input['patient_id'] ?? null) !== $userId || $action !== 'save') {
+            throw new CartException('Reopen the customer before saving.', 403);
+        }
+    }
 
     if ($action === 'save') {
         $rxId = !empty($input['id']) ? (string)$input['id'] : null;
@@ -262,8 +277,8 @@ try {
         $pdo->beginTransaction();
 
         if ($rxId) {
-            $own = $pdo->prepare("SELECT id FROM prescriptions WHERE id = ? AND customer_id = ? FOR UPDATE");
-            $own->execute([$rxId, $userId]);
+            $own = $pdo->prepare("SELECT id FROM prescriptions WHERE id = ? AND customer_id = ? AND (created_by IS NULL OR created_by=customer_id OR created_by=?) FOR UPDATE");
+            $own->execute([$rxId, $userId, $actor]);
             if (!$own->fetchColumn()) {
                 throw new CartException('Prescription not found.', 404);
             }
@@ -276,10 +291,10 @@ try {
 
             $pdo->prepare(
                 "UPDATE prescriptions
-                 SET issued_at = ?, expires_at = ?, prescriber_name = ?, clinic_name = ?,
+                 SET created_by = ?, issued_at = ?, expires_at = ?, prescriber_name = ?, clinic_name = ?,
                      pd_distance_mm = ?, notes = ?
                  WHERE id = ? AND customer_id = ?"
-            )->execute([$issuedAt, $expiresVal, $prescriber, $clinic, $pd, $notes, $rxId, $userId]);
+            )->execute([$actor, $issuedAt, $expiresVal, $prescriber, $clinic, $pd, $notes, $rxId, $userId]);
 
             $pdo->prepare("DELETE FROM prescription_eyes WHERE prescription_id = ?")->execute([$rxId]);
             $message = 'Prescription updated.';
@@ -289,7 +304,7 @@ try {
                 "INSERT INTO prescriptions
                     (id, customer_id, created_by, issued_at, expires_at, prescriber_name, clinic_name, pd_distance_mm, notes)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-            )->execute([$rxId, $userId, $userId, $issuedAt, $expiresVal, $prescriber, $clinic, $pd, $notes]);
+            )->execute([$rxId, $userId, $actor, $issuedAt, $expiresVal, $prescriber, $clinic, $pd, $notes]);
             $message = 'Prescription saved.';
         }
 
@@ -328,7 +343,8 @@ try {
             throw new CartException('Invalid prescription.');
         }
 
-        $own = $pdo->prepare("SELECT id FROM prescriptions WHERE id = ? AND customer_id = ?");
+        $pdo->beginTransaction();
+        $own = $pdo->prepare("SELECT id FROM prescriptions WHERE id = ? AND customer_id = ? AND (created_by IS NULL OR created_by=customer_id) FOR UPDATE");
         $own->execute([$rxId, $userId]);
         if (!$own->fetchColumn()) {
             throw new CartException('Prescription not found.', 404);
@@ -340,7 +356,6 @@ try {
             throw new CartException('This prescription is attached to an existing order and cannot be deleted.', 409);
         }
 
-        $pdo->beginTransaction();
         $pdo->prepare("UPDATE cart_items SET prescription_id = NULL WHERE prescription_id = ?")->execute([$rxId]);
         $pdo->prepare("DELETE FROM prescription_eyes WHERE prescription_id = ?")->execute([$rxId]);
         $pdo->prepare("DELETE FROM prescriptions WHERE id = ? AND customer_id = ?")->execute([$rxId, $userId]);

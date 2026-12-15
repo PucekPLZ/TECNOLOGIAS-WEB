@@ -2,6 +2,7 @@
 require_once __DIR__.'/../session.php';
 require_once __DIR__.'/../database.php';
 require_once __DIR__.'/resources.php';
+require_once __DIR__.'/../panel.php';
 header('Content-Type: application/json; charset=utf-8');
 
 function sqlRun(string $query,array $params=[]): PDOStatement {
@@ -121,12 +122,11 @@ function purchase(?string $id,?array $old,array $data): void {
     writeRow('purchase_orders',['status'=>'received','received_at'=>date('Y-m-d H:i:s')],$id);
 }
 try {
-    $user=$_SESSION['user_id']??null;
-    if (!$user || !sqlRun("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE u.id=? AND u.status='active' AND r.code='admin'",[$user])->fetchColumn()) {
-        problem('Administrator access required.',403);
+    $name=$_GET['section']??'dashboard';
+    if (!is_string($name) || !panelAllows(activeRole($pdo),$name)) {
+        problem('You do not have access to this section.',403);
     }
     $_SESSION['admin_token']??=bin2hex(random_bytes(32));
-    $name=$_GET['section']??'dashboard';
     $method=$_SERVER['REQUEST_METHOD'];
     if ($name==='dashboard' && $method==='GET') {
         $counts=[];
