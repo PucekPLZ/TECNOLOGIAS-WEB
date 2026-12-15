@@ -47,8 +47,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             userMenu.classList.remove('d-none');
             userMenu.classList.add('d-flex');
 
-            // Show Admin Panel only for administrators
-            if (sessionData.user.role === 'admin') {
+            const role = sessionData.user.role;
+            if (['admin','optician','staff'].includes(role)) {
+                if (role !== 'admin') {
+                    adminPanelLink.href = 'admin/dashboard.html?section=' + (role === 'staff' ? 'orders' : 'appointments');
+                    adminPanelLink.textContent = role === 'staff' ? 'Staff panel' : 'Optician panel';
+                }
                 adminPanelLink.classList.remove('d-none');
             }
 

@@ -8,12 +8,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const urlTab = new URLSearchParams(location.search).get('tab');
     let activeTab = VALID_TABS.includes(urlTab) ? urlTab : 'profile';
 
+    const clinical = new URLSearchParams(location.search).get('clinical') === '1';
+    let patient = null;
     let account = null;
     let prescriptions = [];
     let editingAddressId = null;
     let editingRxId = null;
 
     async function apiJson(url, payload = null) {
+        if (patient && payload && url === 'php/prescriptions.php') payload = {...payload, ...patient};
         const options = payload === null
             ? { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } }
             : {
@@ -25,6 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const response = await fetch(url, options);
         if (response.status === 401) {
+            if (clinical) throw Error('Session expired. Please sign in again.');
             return { unauthorized: true };
         }
         const data = await response.json();
@@ -464,7 +468,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         else if (activeTab === 'prescriptions') body = renderPrescriptionsTab();
         else body = renderPreferencesTab();
 
-        root.innerHTML = renderTabs() + body;
+        root.innerHTML = clinical
+            ? '<p class="fw-bold">Customer · '+esc(patient.patient_email)+'</p><a class="btn btn-light-green mb-3" href="account.html?clinical=1">Change customer</a>' + body
+            : renderTabs() + body;
+        if (clinical) root.querySelectorAll('[data-rx-delete]').forEach(b=>b.remove());
+        else prescriptions.filter(rx=>rx.is_clinical).forEach(rx=>{
+            root.querySelectorAll('[data-rx-delete],[data-rx-edit]').forEach(b=>{
+                if ((b.dataset.rxDelete || b.dataset.rxEdit)===rx.id) b.remove();
+            });
+        });
         wireEvents();
     }
 
@@ -671,5 +683,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    await loadAll();
+    if (!clinical) return loadAll();
+    const response = await fetch('php/admin/check_access.php');
+    const access = await response.json();
+    if (!response.ok || !access.sections.some(s=>['*','prescriptions'].includes(s))) {
+        return location.replace('index.html');
+    }
+    activeTab = 'prescriptions';
+    document.querySelector('main h1').textContent = 'Customer prescriptions';
+    document.getElementById('accountSubtitle').innerHTML =
+        '<a href="admin/dashboard.html?section=appointments">Return to calendar</a>';
+    root.innerHTML = '<form class="info-card" id="lookup"><label for="patient">Customer email</label>' +
+        '<input type="email" required class="form-control mb-3" id="patient" autocomplete="off">' +
+        '<button class="btn btn-navy">Find customer</button><p id="lookupError" role="alert"></p></form>';
+    root.querySelector('form').onsubmit = async event => {
+        event.preventDefault();
+        const button = event.currentTarget.querySelector('button');
+        button.disabled = true;
+        const query = {patient_email:document.getElementById('patient').value.trim(), panel_token:access.token};
+        try {
+            const result = await apiJson('php/prescriptions.php', {...query, action:'lookup'});
+            patient = {...query, patient_id:result.patient_id};
+            prescriptions = result.prescriptions;
+            render();
+        } catch (error) {
+            button.disabled = false;
+            showBanner('lookupError',error.message,true);
+        }
+    };
 });

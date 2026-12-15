@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/../panel.php';
 
 require_once __DIR__ . '/../session.php';
 header('Content-Type: application/json; charset=utf-8');
@@ -23,7 +24,7 @@ $query = $pdo->prepare(
 $query->execute([$_SESSION['user_id']]);
 $user = $query->fetch();
 
-if (!$user || $user['role_code'] !== 'admin') {
+if (!$user || !panelSections($user['role_code'])) {
     http_response_code(403);
     echo json_encode([
         'authorized' => false,
@@ -38,6 +39,9 @@ $_SESSION['user_name'] = $fullName;
 http_response_code(200);
 echo json_encode([
     'authorized' => true,
+    'sections' => panelSections($user['role_code']),
+    'role' => $user['role_code'],
+    'token' => $_SESSION['admin_token'] ??= bin2hex(random_bytes(32)),
     'purchasing' => getenv('OPTICA_PURCHASING') === '1',
     'user' => [
         'name' => $fullName

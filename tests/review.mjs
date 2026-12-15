@@ -29,7 +29,7 @@ async function login(p,email,password) {
     await p.fill('#email',email);
     await p.fill('#password',password);
     await p.click('button[type=submit]');
-    await p.waitForURL(/(index|dashboard)\.html$/);
+    await p.waitForURL(/(index|dashboard)\.html(\?.*)?$/);
 }
 async function capture(p,name) {
     for(const width of [390,768,1440]) {
@@ -92,7 +92,7 @@ try {
     await capture(admin,'dashboard');
     const sections=await admin.locator('a[data-page]').evaluateAll(nodes=>nodes.map(n=>n.dataset.page));
     assert.ok(sections.length>=16);
-    for(const section of sections.filter(s=>s!=='products')) {
+    for(const section of sections.filter(s=>!['products','prescriptions'].includes(s))) {
         await call(admin,api+section);
     }
     assert.equal((await admin.request.post('php/'+api+'orders',{data:{}})).status(),403);
@@ -134,6 +134,60 @@ try {
     await call(buyer,'checkout.php',{...delivery,prescriptions:{[process.env.RX_VARIANT]:saved.prescription_id}});
     assert.equal((await buyer.request.post('php/prescriptions.php',{data:{...rx,id:saved.prescription_id}})).status(),409);
     console.log('PASS prescription required, purchase link and edit protection');
+    // Exercise both delegated roles against the real PHP endpoints in disposable CI.
+    for (const [role,role_id,allowed] of [
+        ['optician',3,['appointments','prescriptions']],
+        ['staff',4,['orders','inventory','messages']]
+    ]) {
+        const email=role+'-panel@example.test';
+        const employees=await call(admin,api+'employees');
+        const headers={'X-CSRF-Token':employees.token};
+        await call(admin,api+'employees',{first_name:'Demo',last_name:role,email,role_id,
+            status:'active',password:process.env.DEMO_PASS},headers);
+        const p=await profile();
+        await login(p,email,process.env.DEMO_PASS);
+        await p.waitForSelector('a[data-page]');
+        assert.deepEqual((await p.locator('a[data-page]').evaluateAll(ns=>ns.map(n=>n.dataset.page))).sort(),[...allowed].sort());
+        const {token}=await call(p,'admin/check_access.php');
+        for (const section of sections.filter(s=>!['products','prescriptions'].includes(s))) {
+            const path='php/'+api+section;
+            assert.equal((await p.request.get(path)).status(),allowed.includes(section)?200:403,section);
+            if (!allowed.includes(section)) assert.equal((await p.request.post(path,
+                {headers:{'X-CSRF-Token':token},data:{}})).status(),403);
+        }
+        const patient={patient_email:'customer@optica.test',panel_token:token,action:'lookup'};
+        const visitData={...booking,time:'14:00',contact_email:patient.patient_email,panel_token:token};
+        if (role==='optician') {
+            await p.click('#create');
+            await p.waitForSelector('#aptEmail');
+            assert.equal(await p.inputValue('#aptEmail'),'');
+            const {appointment}=await call(p,'appointments.php',visitData);
+            const schedule=await call(p,api+'appointments');
+            const row=schedule.rows.find(r=>r.id===appointment.id);
+            await call(p,'appointments.php',{...visitData,time:'15:00',move:row.id,original_start:row.starts_at});
+            assert.ok((await call(buyer,'appointments.php?action=list')).upcoming.some(r=>r.id===row.id && r.starts_at.includes('15:00')));
+            await call(p,api+'appointments',{...row,_status:row.status,status:'confirmed'},{'X-CSRF-Token':token});
+            await visit(p,'account.html?clinical=1','#patient');
+            await p.fill('#patient',patient.patient_email);
+            await p.click('#lookup button');
+            await p.waitForSelector('#rxForm');
+            const {patient_id}=await call(p,'prescriptions.php',patient);
+            const added=await call(p,'prescriptions.php',{...patient,patient_id,...rx});
+            assert.ok(added.prescriptions.some(r=>r.id===added.prescription_id && r.is_clinical));
+            assert.equal((await buyer.request.post('php/prescriptions.php',{data:{...rx,id:added.prescription_id}})).status(),404);
+        } else {
+            assert.equal((await p.request.post('php/prescriptions.php',{data:patient})).status(),403);
+            assert.equal((await p.request.post('php/appointments.php',{data:visitData})).status(),403);
+            const stock=await call(p,api+'inventory');
+            const item=stock.rows[0];
+            await call(p,api+'inventory',{...item,_quantity:item.quantity,reorder_level:3},{'X-CSRF-Token':stock.token});
+        }
+        const employee=(await call(admin,api+'employees')).rows.find(r=>r.email===email);
+        await call(admin,api+'employees',{...employee,_status:'active',status:'blocked'},headers);
+        assert.equal((await p.request.get('php/'+api+allowed[0])).status(),403);
+        await p.close();
+    }
+    console.log('PASS delegated menus, bookings, rescheduling, prescriptions, stock, denials and revocation');
     await operations(admin,call,api);
     await visit(admin,'admin/dashboard.html?section=configuration','#workspace td');
     await admin.locator('#workspace button').first().click();

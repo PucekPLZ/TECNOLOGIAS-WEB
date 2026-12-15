@@ -4,6 +4,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const root = document.getElementById('appointmentsRoot');
     const esc = Shop.escapeHtml;
 
+    const params = new URLSearchParams(location.search);
+    const panel = params.get('panel') === '1';
+    let visit, token, draft = {};
     let initData = null;
     let selectedService = '';
     let selectedStoreId = '';
@@ -37,6 +40,24 @@ document.addEventListener('DOMContentLoaded', async () => {
             selectedService = initData.services[0]?.id || 'eye_exam';
             selectedStoreId = String(initData.user?.preferred_store_id || initData.stores[0]?.id || '');
             selectedDate = initData.min_date;
+            if (panel) {
+                const res = await fetch('php/admin/operations.php?section=appointments');
+                if (!res.ok) return location.replace('login.html');
+                const calendar = await res.json();
+                token = calendar.token;
+                initData.logged_in = false;
+                initData.user = null;
+                if (params.get('move')) {
+                    visit = calendar.rows.find(r => r.id === params.get('move'));
+                    if (!visit || !['requested','confirmed'].includes(visit.status)) {
+                        root.textContent = 'Visit unavailable. Reopen the calendar.';
+                        return;
+                    }
+                    selectedStoreId = String(visit.store_id);
+                    selectedService = visit.appointment_type;
+                    draft = {name:visit.contact_name, email:visit.contact_email, phone:visit.contact_phone, reason:visit.reason};
+                }
+            }
 
             if (initData.logged_in) {
                 buyerLists = await fetchJson('php/appointments.php?action=list');
@@ -134,7 +155,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                ${availableCount === 0 ? '<p class="small text-muted mt-2 mb-0">No free slots on this date. Please pick another date or store.</p>' : ''}`
             : '<p class="small text-muted mb-0">Choose a store and date to view available times.</p>';
 
-        const u = initData.user;
+        const u = panel ? draft : initData.user;
 
         return `
             <div class="info-card">
@@ -180,7 +201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             </div>
                             <div class="col-md-6">
                                 <label for="aptReason" class="form-label">Notes / reason <span class="text-muted">(optional)</span></label>
-                                <input type="text" id="aptReason" class="form-control" maxlength="500" placeholder="e.g. blurry distance vision, trial lenses">
+                                <input type="text" id="aptReason" class="form-control" maxlength="500" value="${esc(draft.reason || '')}" placeholder="e.g. blurry distance vision, trial lenses">
                             </div>
                         </div>
                     </fieldset>
@@ -247,8 +268,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             ${renderConfirmation()}
             <div class="row g-4">
                 <div class="col-lg-7">${renderBookingForm()}</div>
-                <div class="col-lg-5">${renderBuyerSidebar()}</div>
+                <div class="col-lg-5">${panel ? '<a href="admin/dashboard.html?section=appointments" class="btn btn-navy">Return to calendar</a><p class="mt-3">Use the customer’s registered email to link their visit. Other addresses create guest visits.</p>' : renderBuyerSidebar()}</div>
             </div>`;
+        if (panel) {
+            const form = root.querySelector('#appointmentForm');
+            form.querySelectorAll('input[id^="apt"]').forEach(input => {
+                if (input.type==='radio') return;
+                if (input.id==='aptDate') return;
+                input.oninput=()=>{draft[input.id.slice(3).toLowerCase()]=input.value;};
+                if (visit) input.readOnly=true;
+            });
+            if (visit) {
+                form.querySelectorAll('[name="aptService"], #aptStore').forEach(n=>n.disabled=true);
+                form.querySelector('#aptSubmitBtn').textContent='Save new time';
+                root.querySelector('.h5.mb-3').textContent='Reschedule appointment';
+            }
+        }
         wireEvents();
     }
 
@@ -301,6 +336,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             try {
                 const res = await fetchJson('php/appointments.php', {
                     action: 'book',
+                    ...(panel ? {panel_token:token, move:visit?.id, original_start:visit?.starts_at} : {}),
                     service: selectedService,
                     store_id: Number(selectedStoreId),
                     date: selectedDate,
@@ -311,6 +347,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     reason: document.getElementById('aptReason').value.trim()
                 });
 
+                if (visit) return location.assign('admin/dashboard.html?section=appointments');
+                draft = {};
                 confirmation = res.appointment;
                 selectedTime = '';
 

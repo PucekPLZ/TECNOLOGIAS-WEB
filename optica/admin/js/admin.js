@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const sidebarHost = document.getElementById('admin-sidebar-container');
     const alertHost = document.getElementById('admin-alert');
 
-    let purchasing = false;
+    let purchasing = false, sections, role;
     // Verify administrator access before displaying the admin interface.
     try {
         const accessResponse = await fetch('../php/admin/check_access.php', {
@@ -18,7 +18,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        purchasing = accessData.purchasing;
+        ({purchasing, sections, role} = accessData);
+        if (!sections.includes('*') && !sections.includes(page)) {
+            location.replace('dashboard.html?section=' + sections[0]);
+            return;
+        }
+        const badge = document.querySelector('[data-panel-role]');
+        if (badge) badge.textContent = role === 'admin' ? 'Administrator' : role === 'staff' ? 'Staff' : 'Optician';
         const name = accessData.user?.name || 'Administrator';
         document.querySelectorAll('[data-admin-name]').forEach(element => element.textContent = name);
         const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
@@ -36,6 +42,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const response = await fetch('sidebar.html');
         if (!response.ok) throw new Error('Sidebar could not be loaded.');
         sidebarHost.innerHTML = await response.text();
+        if (!sections.includes('*')) {
+            sidebarHost.querySelectorAll('[data-page]').forEach(a => {
+                if (!sections.includes(a.dataset.page)) a.remove();
+            });
+            sidebarHost.querySelectorAll('.sidebar-label').forEach(label => label.remove());
+            sidebarHost.querySelector('.admin-brand span').textContent = role.toUpperCase();
+            sidebarHost.querySelector('.admin-brand').href = 'dashboard.html?section=' + sections[0];
+        }
         if (!purchasing) sidebarHost.querySelectorAll('[data-page="suppliers"], [data-page="purchases"]').forEach(a=>a.remove());
         const activeLink = [...sidebarHost.querySelectorAll("[data-page]")].find(a => a.dataset.page === page);
         if (activeLink) activeLink.classList.add('active');

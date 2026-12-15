@@ -69,3 +69,14 @@ Use **Email invoice (PDF)** on a test order and open the attachment in the recip
   `PROVIDER` in `optica/php/payment.php`.
 - Messages are stored in the admin inbox. Replies are handled outside the site.
 - The "About us" page uses sample text that must be replaced.
+
+## Employee access
+
+Assign active accounts under Admin → Customers or Employees. Refresh the page after a role change. Each panel request checks the current role in the database.
+
+- Optician opens Calendar. New appointment links a visit by active customer email or records a guest. Open a visit to confirm, cancel, complete or reschedule it at the same store for the same service. Prescriptions uses an exact customer email. Clinicians can add a record or edit their own unused records. Customers cannot overwrite clinician-issued records.
+- Staff opens Orders & shipping. Staff can also adjust Inventory and handle Messages.
+- Administrator retains full access. Only administrators manage accounts, roles, product catalog, promotions, settings and purchasing.
+- Customer and guest access remains outside the employee panel.
+
+Deploy the changed optica files together, including php/panel.php. Existing installations with migrations through the admin release need no additional SQL.

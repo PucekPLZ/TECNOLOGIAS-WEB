@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/panel.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -262,6 +263,9 @@ try {
     $action = $input['action'] ?? '';
 
     if ($action === 'book') {
+        $panel = array_key_exists('panel_token', $input);
+        if ($panel) requirePanelAction($pdo, 'appointments', $input);
+        $move = $panel ? ($input['move'] ?? null) : null;
         $service = (string)($input['service'] ?? '');
         if (!isset(APPOINTMENT_SERVICES[$service])) {
             throw new CartException('Please choose a service.');
@@ -315,6 +319,17 @@ try {
 
         $pdo->beginTransaction();
 
+        $previous = null;
+        if ($move) {
+            $lookup = $pdo->prepare("SELECT * FROM appointments WHERE id=? FOR UPDATE");
+            $lookup->execute([$move]);
+            $previous = $lookup->fetch();
+            if (!$previous || !in_array($previous['status'], ['requested','confirmed'], true)
+                || $previous['starts_at'] !== ($input['original_start'] ?? null)
+                || $previous['appointment_type'] !== $service || (int)$previous['store_id'] !== $storeId) {
+                throw new CartException('Visit changed or closed. Reopen the calendar.', 409);
+            }
+        }
         $conflict = $pdo->prepare(
             "SELECT id FROM appointments
              WHERE store_id = ?
@@ -328,28 +343,43 @@ try {
             throw new CartException('Sorry, that time slot was just booked. Please select another available time.', 409);
         }
 
-        $appointmentId = newUuid();
-        $bookingRef = 'APT-' . strtoupper(bin2hex(random_bytes(3)));
+        if ($previous) {
+            $appointmentId = $previous['id'];
+            $bookingRef = $previous['booking_reference'];
+            $pdo->prepare("UPDATE appointments SET starts_at=?, ends_at=? WHERE id=?")
+                ->execute([$startSql, $endSql, $appointmentId]);
+            $contactName = $previous['contact_name'];
+            $contactEmail = $previous['contact_email'];
+            $contactPhone = $previous['contact_phone'];
+            $reason = $previous['reason'];
+        } else {
+            if ($panel) {
+                // Unregistered visitors stay guests, never attach the employee's account.
+                $userId = customerByEmail($pdo, $contactEmail);
+            }
+            $appointmentId = newUuid();
+            $bookingRef = 'APT-' . strtoupper(bin2hex(random_bytes(3)));
 
-        $pdo->prepare(
-            "INSERT INTO appointments
-                (id, booking_reference, customer_id, contact_name, contact_email, contact_phone,
-                 store_id, appointment_type, status, starts_at, ends_at, reason)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'requested', ?, ?, ?)"
-        )->execute([
-            $appointmentId,
-            $bookingRef,
-            $userId,
-            $contactName,
-            $contactEmail,
-            $contactPhone,
-            (int)$storeId,
-            $service,
-            $startSql,
-            $endSql,
-            $reason
-        ]);
+            $pdo->prepare(
+                "INSERT INTO appointments
+                    (id, booking_reference, customer_id, contact_name, contact_email, contact_phone,
+                     store_id, appointment_type, status, starts_at, ends_at, reason)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'requested', ?, ?, ?)"
+            )->execute([
+                $appointmentId,
+                $bookingRef,
+                $userId,
+                $contactName,
+                $contactEmail,
+                $contactPhone,
+                (int)$storeId,
+                $service,
+                $startSql,
+                $endSql,
+                $reason
+            ]);
 
+        }
         $pdo->commit();
 
         respond([
@@ -359,7 +389,7 @@ try {
                 'booking_reference' => $bookingRef,
                 'service' => $service,
                 'service_name' => APPOINTMENT_SERVICES[$service]['name'],
-                'status' => 'requested',
+                'status' => $previous['status'] ?? 'requested',
                 'date' => $dateStr,
                 'time' => $timeStr,
                 'end_time' => $endDt->format('H:i'),

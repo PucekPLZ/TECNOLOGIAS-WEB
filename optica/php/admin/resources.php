@@ -13,7 +13,7 @@ function resources(): array {
              LEFT JOIN addresses a ON a.id=o.shipping_address_id LEFT JOIN stores st ON st.id=o.pickup_store_id ORDER BY o.placed_at DESC"],
         'appointments'=>['appointments',false,['status'=>'requested|confirmed|completed|cancelled|no_show','assigned_to'=>'?@employees','internal_notes'=>'?memo:2000'],
             "SELECT a.id,a.starts_at,a.ends_at,a.appointment_type,a.status,s.name AS store,a.contact_name,a.contact_email,
-              a.contact_phone,a.booking_reference,a.assigned_to,a.reason,a.internal_notes
+              a.contact_phone,a.booking_reference,a.store_id,a.assigned_to,a.reason,a.internal_notes
               FROM appointments a JOIN stores s ON s.id=a.store_id ORDER BY a.starts_at"],
         'customers'=>['users',false,$people,"SELECT u.id,u.first_name,u.last_name,u.email,u.status,u.phone,u.role_id FROM users u JOIN roles r ON r.id=u.role_id WHERE r.code='customer'"],
         'employees'=>['users',true,$people+['employee_code'=>'?text:30','job_title'=>'?text:100'],
