@@ -146,20 +146,14 @@ a {
 }
 
 .hero-image {
-    background-color: #DDF2EC;
     border-radius: 12px;
-    min-height: 380px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
     overflow: hidden;
 }
 
 .hero-image img {
-    width: 85%;
+    display: block;
+    width: 100%;
     height: auto;
-    object-fit: contain;
 }
 
 .hero-image-badge {
