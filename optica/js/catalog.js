@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         $('catalogTitle').textContent = title;
-        document.title = `${title} - Optica`;
+        document.title = `${title} - ESVISION`;
 
         $('resultCount').textContent =
             info.total === 1 ? '1 product' : `${info.total} products`;

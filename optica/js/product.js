@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    document.title = `${product.name} - Optica`;
+    document.title = `${product.name} - ESVISION`;
     render();
     renderRelated();
     loadReviews();

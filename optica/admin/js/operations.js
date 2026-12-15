@@ -14,7 +14,7 @@ const hints = {
     appointments:'Choose a day to see its schedule or show all visits.',
     orders:'Payment confirms an order. Prepare it, mark it ready, then ship or complete pickup.',
     customers:'Use the role field to promote a customer. Blocking prevents access.',
-    messages:'Review messages and update their status after replying outside Optica.'
+    messages:'Review messages and update their status after replying outside ESVISION.'
 };
 let data, day = '', search = '', page = 0;
 const now = new Date();
@@ -201,8 +201,8 @@ async function load() {
         data=await res.json();
         if(!res.ok) throw Error(data.message);
         byId('heading').textContent=titles[section]||label(section);
-        document.title=byId('heading').textContent+' | Optica Admin';
-        document.querySelector('.topbar-title').textContent='Optica';
+        document.title=byId('heading').textContent+' | ESVISION Admin';
+        document.querySelector('.topbar-title').textContent='ESVISION';
         byId('hint').textContent=hints[section]||'Search records and open a row to edit it.';
         byId('create').hidden=!data.create && section!=='appointments';
         if (section==='appointments') {

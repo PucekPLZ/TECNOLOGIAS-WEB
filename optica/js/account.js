@@ -450,7 +450,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div class="info-card">
                         <h2 class="h5 mb-3">Payment methods</h2>
                         <p class="small text-muted">
-                            For your security, Optica never stores card numbers or CVV codes. Payments are processed at checkout using:
+                            For your security, ESVISION never stores card numbers or CVV codes. Payments are processed at checkout using:
                         </p>
                         <ul class="small mb-3">${methods}</ul>
                         ${account.payment_options.demo_mode
